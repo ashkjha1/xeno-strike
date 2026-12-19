@@ -925,14 +925,17 @@ export class Game implements GameWorld {
   private wireInput(): void {
     this.input.onLockChange = (locked) => {
       if (locked) {
-        if (this.state === 'title' || this.state === 'paused') {
-          this.state = 'playing';
-          this.hud.setPause(false);
-          this.hud.showTitle(false);
-        }
+        if (this.state === 'title' || this.state === 'paused') this.enterPlay();
       } else if (this.state === 'playing') {
         this.pause();
       }
+    };
+    // Chrome can refuse Pointer Lock (e.g. re-locking right after Esc, or some embedded
+    // contexts). Rather than leave the player stuck on the title, play with drag-to-aim.
+    this.input.onLockFailed = () => {
+      if (this.state !== 'title' && this.state !== 'paused') return;
+      this.input.dragAim = true;
+      this.enterPlay();
     };
     this.input.onKeyDown = () => this.sfx.unlock();
     if (this.input.touchMode) {

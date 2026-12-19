@@ -25,7 +25,7 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 | Input | Action |
 | --- | --- |
 | Click canvas / overlay | Start, resume (enables Pointer Lock) |
-| Mouse | Aim camera and crosshair |
+| Mouse | Aim camera and crosshair (if the browser refuses Pointer Lock, hold LMB and drag to aim) |
 | LMB (hold) | Fire current weapon |
 | W A S D | Move relative to camera |
 | Space | Jump (variable height, no flip) |

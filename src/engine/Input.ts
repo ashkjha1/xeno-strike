@@ -27,6 +27,10 @@ export class Input {
 
   /** Fired when pointer lock is gained or lost. */
   onLockChange: ((locked: boolean) => void) | null = null;
+  /** Called when the browser refuses Pointer Lock; the game then plays with drag-to-aim. */
+  onLockFailed: (() => void) | null = null;
+  /** True when Pointer Lock is unavailable: mouse movement aims only while LMB is held. */
+  dragAim = false;
   /** Fired on any key press (for debug toggles, UI). */
   onKeyDown: ((code: string) => void) | null = null;
 
@@ -53,11 +57,12 @@ export class Input {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     document.addEventListener('mousemove', (e) => {
-      if (this.isLocked()) {
+      if (this.isLocked() || (this.dragAim && this.mouseHeld.has(0))) {
         this.mouseDx += e.movementX;
         this.mouseDy += e.movementY;
       }
     });
+    document.addEventListener('pointerlockerror', () => this.onLockFailed?.());
     document.addEventListener('pointerlockchange', () => {
       this.held.clear();
       this.mouseHeld.clear();
@@ -76,7 +81,14 @@ export class Input {
 
   requestLock(): void {
     if (!this.isLocked()) {
-      void this.canvas.requestPointerLock?.();
+      try {
+        // Newer Chrome returns a promise that rejects when the lock is refused.
+        const r = this.canvas.requestPointerLock?.() as unknown as Promise<void> | undefined;
+        if (r && typeof r.catch === 'function') r.catch(() => this.onLockFailed?.());
+      } catch {
+        this.onLockFailed?.();
+      }
+      if (!this.canvas.requestPointerLock) this.onLockFailed?.();
     }
   }
 
