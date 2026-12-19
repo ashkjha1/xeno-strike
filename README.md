@@ -28,10 +28,11 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 | Mouse | Aim camera and crosshair |
 | LMB (hold) | Fire current weapon |
 | W A S D | Move relative to camera |
-| Space | Jump (variable height, somersault) |
+| Space | Jump (variable height, no flip) |
 | Shift / Right-click | Dodge roll (brief invulnerability) |
 | C / Ctrl | Crouch (hold) |
 | F | Fullscreen |
+| Hold FIRE + drag (touch) | Aim while shooting |
 | V | Toggle CRT filter (off by default) |
 | P / Esc | Pause and free the mouse |
 | ` (Backquote) | 3D debug mode |
@@ -43,7 +44,10 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 - Fills the whole browser window; F or the corner button toggles browser fullscreen.
 - Modern rendering: soft shadows, bloom, procedural sky and clouds. Pause menu has a High/Low graphics switch (Low is the default on phones), volume and mouse sensitivity (saved in localStorage).
 - Easy / Normal / Hard on the title screen; best score is saved per difficulty.
-- Combo multiplier, hit markers, hit-stop on kills, shield and extra-life capsules (shoot them), coyote time and jump buffering, damage-direction arc, stage progress strip.
+- Combo multiplier, hit markers, hit-stop on kills, shield, extra-life and weapon-upgrade capsules (shoot them), coyote time and jump buffering, stage progress strip.
+- Settings panel (title or pause menu): mouse and touch sensitivity, invert Y, aim assist, FOV, screen shake, touch layout. FPS counter available; rendering is capped at 60 FPS.
+- Touch controls with on-screen stick and buttons; page zoom is disabled so taps never distort the view.
+- Scenery: grass fields and fireflies in the jungle, scrolling river, lamps and steam vents in the base, drifting debris and a cloud sea on the sky bridge, per-zone colour grading on High quality.
 - Enemies: runner, turret, sniper, drone (dives), gunship (aimed bursts); bosses: Defense Core (stage 1) and Sky Carrier (stage 2).
 
 ## Weapons
@@ -60,7 +64,7 @@ Damaged enemies show a small health bar, and a red arc on the ring around the cr
 
 ## Health and damage
 
-The player has 100 HP. At 0 HP you lose a life and respawn at the checkpoint with full HP; falling into water or off the bridge still costs a life at once. A shield capsule absorbs one whole hit. Health packs (green medkit, walk over it) restore 20 HP. Damage per hit on Normal (Easy x0.7, Hard x1.3), tunable in `src/config.ts`:
+The player has 100 HP. At 0 HP you lose a life and respawn at the checkpoint with full HP; falling into water or off the bridge still costs a life at once. A shield capsule absorbs one whole hit. Health packs (green medkit, walk over it) restore 20 HP. Enemies drop them rarely (runner 4%, drone 3%, gunship 20%; doubled below 40 HP, never above 80 HP), and drops fall to the ground before they can be collected. Damage per hit on Normal (Easy x0.7, Hard x1.3), tunable in `src/config.ts`:
 
 | Source | Damage |
 | --- | --- |
@@ -87,10 +91,10 @@ src/
   engine/            Renderer, Input (keyboard + Pointer Lock), Collision (AABB), CameraRig,
                      AimSolver (soft aim assist), DebugRenderer3D, meshUtil
   entities/          Entity3D base, Player3D + PlayerModel, Enemy3D base, RunnerEnemy, TurretEnemy,
-                     ProjectileSystem, ParticleSystem3D, GameWorld (interface)
-  levels/            types.ts (level schema), LevelBuilder.ts (data -> meshes/colliders), level1.ts
+                     ProjectileSystem, ParticleSystem3D, WeaponModels, PowerUp3D, GameWorld (interface)
+  levels/            types.ts (level schema), LevelBuilder.ts (data -> meshes/colliders), level1.ts, level2.ts
   audio/Sfx.ts       procedural Web Audio sound effects (no audio files)
-  ui/                Hud.ts (DOM HUD + menus), CrtOverlay.ts
+  ui/                Hud.ts (DOM HUD + menus + hit indicator), EnemyBars.ts, TouchControls.ts, CrtOverlay.ts
 ```
 
 ## Adding content later
@@ -100,8 +104,8 @@ src/
 - **Level:** write a new `LevelDef` in `src/levels/` (plain data) and pass it to `Game` in place of `level1`.
 - **Look:** change `src/theme.ts` (palette, materials, fog, CRT). Gameplay code uses material keys, not hex values.
 
-## Phase 1 status
+## Status
 
-Implemented: Vite/TypeScript/Three.js setup; pixel-scaled renderer; procedural textures; CRT overlay (V); fog and biome lighting; Pointer Lock third-person camera with crosshair; articulated player with headband ribbon, clean jump, roll with i-frames, crouch; Pistol, Bow and Crossbow weapons with soft aim assist and lock-on bracket; Runner and Turret enemies; blocky explosions, hit flashes, camera shake; Level 1 (jungle, river bridge, base perimeter, placeholder stage-end wall); lives, score, checkpoints, game over; 3D debug mode.
+Shipped: two stages (jungle-to-base with the Defense Core, sky bridge with flyers and the Sky Carrier), three weapon lines with three tiers each, power-ups and health packs, enemy health bars, directional hit indicator, settings, touch controls, GitHub Pages deploy.
 
-Not in Phase 1 (planned later): power-up capsules, Machine Gun and Laser, Sniper enemy, full stage-end boss.
+Not done yet: waterfall prop, extra detail passes on the turret, sniper and boss models, and a High-quality 60 FPS check on real devices.
