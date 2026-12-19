@@ -37,6 +37,8 @@ export class TouchControls {
   private lookY = 0;
 
   constructor(private readonly input: Input, private readonly onFirstTouch: () => void) {
+    this.blockBrowserGestures();
+
     this.joyZone.addEventListener('pointerdown', (e) => this.joyDown(e));
     this.joyZone.addEventListener('pointermove', (e) => this.joyMove(e));
     this.joyZone.addEventListener('pointerup', (e) => this.joyUp(e));
@@ -55,6 +57,28 @@ export class TouchControls {
       ['btn-pause', TOUCH.pause],
     ];
     for (const [id, code] of buttons) this.wireButton(byId<HTMLElement>(id), code);
+  }
+
+  /**
+   * Stop the browser from zooming or scrolling the page under the controls: pinch,
+   * double-tap and iOS gesture zoom. Without this, a fast tap on FIRE can zoom the
+   * page, and the game then stays zoomed in.
+   */
+  private blockBrowserGestures(): void {
+    const opts: AddEventListenerOptions = { passive: false };
+    document.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1) e.preventDefault();
+    }, opts);
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), opts);
+    document.addEventListener('gesturechange', (e) => e.preventDefault(), opts);
+
+    let lastTouchEnd = 0;
+    document.addEventListener('touchend', (e) => {
+      const now = Date.now();
+      if (now - lastTouchEnd < 350) e.preventDefault();
+      lastTouchEnd = now;
+    }, opts);
+    this.root.addEventListener('touchstart', (e) => e.preventDefault(), opts);
   }
 
   /** Show while playing; hiding releases everything so nothing stays stuck down. */
