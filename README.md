@@ -47,7 +47,7 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 - Combo multiplier, hit markers, hit-stop on kills, shield, extra-life and weapon-upgrade capsules (shoot them), coyote time and jump buffering, stage progress strip.
 - Settings panel (title or pause menu): mouse and touch sensitivity, invert Y, aim assist, FOV, screen shake, touch layout. FPS counter available; rendering is capped at 60 FPS.
 - Touch controls with on-screen stick and buttons; page zoom is disabled so taps never distort the view.
-- Scenery: grass fields and fireflies in the jungle, scrolling river, lamps and steam vents in the base, drifting debris and a cloud sea on the sky bridge, per-zone colour grading on High quality.
+- Scenery: grass fields and fireflies in the jungle, scrolling river with a waterfall, lamps and steam vents in the base, drifting debris and a cloud sea on the sky bridge, per-zone colour grading on High quality.
 - Enemies: runner, turret, sniper, drone (dives), gunship (aimed bursts); bosses: Defense Core (stage 1) and Sky Carrier (stage 2).
 
 ## Weapons
@@ -108,4 +108,4 @@ src/
 
 Shipped: two stages (jungle-to-base with the Defense Core, sky bridge with flyers and the Sky Carrier), three weapon lines with three tiers each, power-ups and health packs, enemy health bars, directional hit indicator, settings, touch controls, GitHub Pages deploy.
 
-Not done yet: waterfall prop, extra detail passes on the turret, sniper and boss models, and a High-quality 60 FPS check on real devices.
+Not done yet: a High-quality 60 FPS check on real devices and a full scripted playthrough of both stages.

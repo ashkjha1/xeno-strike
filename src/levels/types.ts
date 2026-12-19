@@ -30,6 +30,7 @@ export type PropDef =
   | { type: 'alienCore'; at: Vec3; scale?: number }
   | { type: 'canopy'; at: Vec3; scale?: number }
   | { type: 'lamp'; at: Vec3; height?: number }
+  | { type: 'waterfall'; at: Vec3; width: number; height: number; face: 1 | -1 }
   /** Instanced grass blades scattered over a rectangle centred on `at` (x, y, z) of size [width, depth]. */
   | { type: 'grass'; at: Vec3; size: [number, number]; count: number }
   /** Drifting rock chunk (decorative, non-solid). */

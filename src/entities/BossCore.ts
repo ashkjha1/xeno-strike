@@ -45,6 +45,18 @@ export class BossCore extends Enemy3D {
 
     // Socket housing set into the wall face
     this.group.add(boxMesh(2.4, 2.4, 0.3, 'steelPlate', 0, 0, -0.7));
+    // Armoured frame, corner clamps, glowing conduits and feed pipes
+    this.group.add(boxMesh(3.0, 0.3, 0.5, 'gunmetal', 0, 1.35, -0.55));
+    this.group.add(boxMesh(3.0, 0.3, 0.5, 'gunmetal', 0, -1.35, -0.55));
+    this.group.add(boxMesh(0.3, 3.0, 0.5, 'gunmetal', -1.35, 0, -0.55));
+    this.group.add(boxMesh(0.3, 3.0, 0.5, 'gunmetal', 1.35, 0, -0.55));
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        this.group.add(boxMesh(0.4, 0.4, 0.6, 'steelPlate', sx * 1.4, sy * 1.4, -0.5));
+        this.group.add(boxMesh(1.1, 0.07, 0.08, 'bossCore', sx * 0.7, sy * 1.0, -0.5));
+        this.group.add(boxMesh(0.07, 1.1, 0.08, 'bossCore', sx * 1.0, sy * 0.7, -0.5));
+      }
+    }
 
     // Glowing core
     this.coreMat = uniqueMaterial('bossCore');
@@ -59,6 +71,9 @@ export class BossCore extends Enemy3D {
       this.ribs.add(rib);
     }
     this.group.add(this.ribs);
+    // Inner focus ring around the core
+    const focus = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.05, 6, 28), uniqueMaterial('bossShield'));
+    this.group.add(focus);
 
     // Energy shield, shown while the core is protected
     this.shieldMat = uniqueMaterial('bossShield');

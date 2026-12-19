@@ -52,6 +52,15 @@ export class TurretEnemy extends Enemy3D {
 
     // Static base
     this.group.add(boxMesh(1.2, 0.7, 1.2, 'turretBody', 0, 0.35, 0));
+    // Base detail: skirt plate, corner bolts, hazard stripes, side vents, ammo box
+    this.group.add(boxMesh(1.5, 0.12, 1.5, 'steelPlate', 0, 0.06, 0));
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) this.group.add(boxMesh(0.12, 0.12, 0.12, 'gunmetal', sx * 0.66, 0.16, sz * 0.66));
+      this.group.add(boxMesh(0.04, 0.34, 0.6, 'gunmetal', sx * 0.61, 0.38, 0));
+      this.group.add(boxMesh(0.04, 0.08, 0.6, 'lampGlow', sx * 0.62, 0.62, 0));
+    }
+    this.group.add(boxMesh(0.5, 0.3, 0.3, 'steelPlate', 0.45, 0.25, -0.7));
+    this.group.add(boxMesh(1.22, 0.06, 0.04, 'redGlow', 0, 0.68, 0.61));
     this.group.add(this.yawPivot);
     this.yawPivot.position.set(0, HEAD_Y - 0.1, 0);
     this.yawPivot.rotation.y = yaw;
@@ -73,6 +82,14 @@ export class TurretEnemy extends Enemy3D {
 
     // Barrel along +Z
     this.pitchPivot.add(boxMesh(0.22, 0.22, 0.9, 'turretBody', 0, 0, 0.45));
+    this.pitchPivot.add(boxMesh(0.34, 0.34, 0.3, 'gunmetal', 0, 0, 0.3)); // shroud
+    this.pitchPivot.add(boxMesh(0.3, 0.3, 0.08, 'gunmetal', 0, 0, 0.92)); // muzzle brake
+    this.pitchPivot.add(boxMesh(0.06, 0.06, 0.4, 'gunmetal', -0.2, -0.08, 0.5)); // side cooling pipes
+    this.pitchPivot.add(boxMesh(0.06, 0.06, 0.4, 'gunmetal', 0.2, -0.08, 0.5));
+
+    // Sensor eye on the housing
+    this.yawPivot.add(boxMesh(0.2, 0.06, 0.04, 'redGlow', 0, 0.3, 0.46));
+    this.yawPivot.add(boxMesh(0.06, 0.3, 0.06, 'gunmetal', -0.35, 0.5, -0.3)); // antenna
 
     // Glowing core, visible when the plates are open
     this.core = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), uniqueMaterial('turretCore'));

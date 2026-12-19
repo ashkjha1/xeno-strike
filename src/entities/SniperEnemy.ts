@@ -46,6 +46,13 @@ export class SniperEnemy extends Enemy3D {
     this.flashMaterials.push(torso.material as THREE.MeshStandardMaterial);
     this.group.add(torso);
     this.group.add(boxMesh(0.36, 0.9, 0.26, 'playerPants', 0, 0.45, 0));
+    this.group.add(boxMesh(0.38, 0.14, 0.36, 'gunmetal', 0, 0.07, 0.04)); // boots
+    this.group.add(boxMesh(0.5, 0.1, 0.34, 'gunmetal', 0, 0.8, 0)); // belt
+    this.group.add(boxMesh(0.12, 0.14, 0.1, 'gunmetal', -0.2, 0.78, 0.18)); // pouches
+    this.group.add(boxMesh(0.12, 0.14, 0.1, 'gunmetal', 0.2, 0.78, 0.18));
+    this.group.add(boxMesh(0.34, 0.5, 0.18, 'gunmetal', 0, 1.15, -0.24)); // pack
+    this.group.add(boxMesh(0.5, 0.14, 0.34, 'sniperCloth', 0, 1.42, 0)); // shoulder drape
+    this.group.add(boxMesh(0.04, 0.5, 0.04, 'gunmetal', 0.14, 1.55, -0.28)); // pack antenna
 
     // Upper body yaws to track; the rifle pitches inside it.
     this.yawPivot.position.set(0, HEAD_Y - 0.25, 0);
@@ -56,6 +63,9 @@ export class SniperEnemy extends Enemy3D {
     const helmet = boxMesh(0.3, 0.12, 0.3, 'sniperCloth', 0, 0.42, 0);
     this.flashMaterials.push(head.material as THREE.MeshStandardMaterial);
     this.yawPivot.add(head, helmet);
+    this.yawPivot.add(boxMesh(0.28, 0.08, 0.04, 'redGlow', 0, 0.3, 0.14)); // glowing visor
+    this.yawPivot.add(boxMesh(0.3, 0.1, 0.3, 'sniperCloth', 0, 0.1, 0)); // scarf
+    this.yawPivot.add(boxMesh(0.34, 0.04, 0.34, 'sniperCloth', 0, 0.5, 0)); // brim
 
     this.aimPivot.position.set(0, 0.02, 0);
     this.yawPivot.add(this.aimPivot);
@@ -65,6 +75,12 @@ export class SniperEnemy extends Enemy3D {
     rifle.add(boxMesh(0.08, 0.1, 0.5, 'gunmetal', 0, 0, 0.2));
     rifle.add(boxMesh(0.05, 0.05, 0.9, 'gunmetal', 0, 0.02, 0.7));
     rifle.add(boxMesh(0.07, 0.07, 0.12, 'gunmetal', 0, 0.1, 0.3)); // scope
+    rifle.add(boxMesh(0.09, 0.09, 0.3, 'gunmetal', 0, 0.1, 0.3)); // scope tube
+    rifle.add(boxMesh(0.07, 0.07, 0.02, 'redGlow', 0, 0.1, 0.46)); // lens glint
+    rifle.add(boxMesh(0.06, 0.14, 0.2, 'gunmetal', 0, -0.1, 0.0)); // grip / stock
+    rifle.add(boxMesh(0.09, 0.09, 0.14, 'gunmetal', 0, 0.02, 1.15)); // muzzle brake
+    rifle.add(boxMesh(0.03, 0.3, 0.03, 'gunmetal', -0.05, -0.15, 0.8)); // bipod
+    rifle.add(boxMesh(0.03, 0.3, 0.03, 'gunmetal', 0.05, -0.15, 0.8));
     this.muzzle.position.set(0, 0.02, 1.2);
     rifle.add(this.muzzle);
 

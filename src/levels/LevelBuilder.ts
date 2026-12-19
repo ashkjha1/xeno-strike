@@ -249,6 +249,47 @@ function buildProp(p: PropDef): { object: THREE.Object3D; animate?: Animator } {
         },
       };
     }
+    case 'waterfall': {
+      // A cliff with a falling sheet of water, a pool at its foot and drifting mist.
+      const g = new THREE.Group();
+      g.position.copy(v3(p.at));
+      const f = p.face;
+      g.add(boxMesh(7, p.height, p.width + 3, 'mossStone', -f * 3.5, p.height / 2, 0));
+      g.add(boxMesh(1.6, p.height * 0.6, p.width + 5, 'mossStone', -f * 0.8, p.height * 0.3, 0));
+      const tex = streakTexture();
+      const sheetMat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+      const sheet = new THREE.Mesh(new THREE.PlaneGeometry(p.width, p.height), sheetMat);
+      sheet.rotation.y = f * Math.PI / 2;
+      sheet.position.set(f * 0.05, p.height / 2, 0);
+      sheet.userData.noShadow = true;
+      g.add(sheet);
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(4, p.width + 1), material('water'));
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(f * 2, -0.7, 0);
+      g.add(pool);
+      const foam = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.8, p.width),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false }),
+      );
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.set(f * 0.9, -0.62, 0);
+      g.add(foam);
+      const spot = new THREE.Vector3();
+      let acc = 0;
+      return {
+        object: g,
+        animate: (dt, time, fx) => {
+          tex.offset.y = (tex.offset.y - dt * 0.9) % 1;
+          foam.material.opacity = 0.4 + Math.sin(time * 5) * 0.1;
+          acc += dt;
+          if (acc > 0.12) {
+            acc = 0;
+            spot.set(g.position.x + f * (0.4 + Math.random() * 1.6), -0.4, g.position.z + (Math.random() - 0.5) * p.width);
+            fx.mote(spot, 0xe8f6ff, 0.3 + Math.random() * 0.2, 1.2);
+          }
+        },
+      };
+    }
     case 'lamp': {
       const h = p.height ?? 4;
       const g = new THREE.Group();
@@ -311,4 +352,26 @@ function buildProp(p: PropDef): { object: THREE.Object3D; animate?: Animator } {
       return { object: m };
     }
   }
+}
+
+/** Procedural vertical streaks for the waterfall sheet (no image assets). */
+function streakTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 128;
+  const x = c.getContext('2d')!;
+  x.fillStyle = 'rgba(150,205,235,0.75)';
+  x.fillRect(0, 0, 64, 128);
+  for (let i = 0; i < 26; i++) {
+    const px = Math.random() * 64;
+    const w = 1 + Math.random() * 3;
+    const y0 = Math.random() * 128;
+    x.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.5})`;
+    x.fillRect(px, y0, w, 30 + Math.random() * 60);
+    x.fillRect(px, y0 - 128, w, 30 + Math.random() * 60);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

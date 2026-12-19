@@ -46,6 +46,19 @@ export class SkyBossEnemy extends Enemy3D {
     this.group.add(boxMesh(14, 2.0, 10, 'carrierHull', 0, 5.8, -6));
     this.group.add(boxMesh(6, 1.4, 4, 'carrierHull', 0, 7.3, -4));
     this.group.add(boxMesh(26, 0.5, 4, 'steelPlate', 0, 3.0, -2));
+    // Swept wings, cockpit glass, hull stripes, antennae and side cannons
+    for (const sx of [-1, 1]) {
+      this.group.add(boxMesh(8, 0.4, 5, 'carrierHull', sx * 15, 3.2, -7));
+      this.group.add(boxMesh(2.4, 2.2, 0.6, 'steelPlate', sx * 17.5, 4.1, -9));
+      this.group.add(boxMesh(1.0, 1.0, 5, 'gunmetal', sx * 12, 2.2, -2.5));
+      this.group.add(boxMesh(0.4, 0.4, 0.4, 'redGlow', sx * 12, 2.2, -5.2));
+      this.group.add(boxMesh(0.2, 3.4, 0.2, 'gunmetal', sx * 3, 8.8, -4));
+      this.group.add(boxMesh(0.3, 0.3, 0.3, 'redGlow', sx * 3, 10.6, -4));
+    }
+    this.group.add(boxMesh(4.4, 0.7, 1.4, 'carrierGlow', 0, 7.5, -1.9)); // cockpit glass
+    this.group.add(boxMesh(22.2, 0.14, 0.5, 'carrierGlow', 0, 4.4, -0.3)); // hull stripe
+    this.group.add(boxMesh(22.2, 0.14, 0.5, 'carrierGlow', 0, 2.2, -0.3));
+    for (let i = -4; i <= 4; i++) this.group.add(boxMesh(0.5, 0.5, 0.5, 'steelPlate', i * 2.4, 4.9, -12.6)); // rear greebles
     // Glowing bay doors on the underside
     this.group.add(boxMesh(3.2, 0.15, 3.2, 'carrierGlow', -5, 1.55, -6));
     this.group.add(boxMesh(3.2, 0.15, 3.2, 'carrierGlow', 5, 1.55, -6));
@@ -66,6 +79,10 @@ export class SkyBossEnemy extends Enemy3D {
       this.ring.add(rib);
     }
     this.group.add(this.ring);
+    // Reactor collar and focus ring
+    this.group.add(boxMesh(3.4, 0.3, 0.8, 'steelPlate', 0, 1.9, -0.4));
+    this.group.add(boxMesh(3.4, 0.3, 0.8, 'steelPlate', 0, -1.9, -0.4));
+    this.group.add(new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.07, 6, 32), uniqueMaterial('bossShield')));
 
     this.shieldMat = uniqueMaterial('bossShield');
     this.shield = new THREE.Mesh(new THREE.SphereGeometry(2.2, 18, 14), this.shieldMat);

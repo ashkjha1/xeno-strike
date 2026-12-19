@@ -121,6 +121,8 @@ export const level1: LevelDef = {
     { type: 'grass', at: [0, 0, 0], size: [10, 14], count: 160 },
 
     // Base dressing
+    // Waterfall feeding the river from the left cliff
+    { type: 'waterfall', at: [-18.2, 0, -67], width: 5, height: 9, face: 1 },
     { type: 'lamp', at: [-14.6, 0, -80], height: 4 },
     { type: 'lamp', at: [14.6, 0, -80], height: 4 },
     { type: 'lamp', at: [-14.6, 0, -92], height: 4 },
