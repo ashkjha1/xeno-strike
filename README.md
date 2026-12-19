@@ -35,7 +35,7 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 | V | Toggle CRT filter (off by default) |
 | P / Esc | Pause and free the mouse |
 | ` (Backquote) | 3D debug mode |
-| G, 1, 2 (debug mode only) | God mode, Rifle, Spread |
+| G (debug mode only) | God mode |
 | R / Enter (game over) | Restart |
 
 ## Features
@@ -45,6 +45,18 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 - Easy / Normal / Hard on the title screen; best score is saved per difficulty.
 - Combo multiplier, hit markers, hit-stop on kills, shield and extra-life capsules (shoot them), coyote time and jump buffering, damage-direction arc, stage progress strip.
 - Enemies: runner, turret, sniper, drone (dives), gunship (aimed bursts); bosses: Defense Core (stage 1) and Sky Carrier (stage 2).
+
+## Weapons
+
+Pick a starting weapon on the title screen: **Pistol**, **Bow & Arrow** or **Crossbow**. Each has three tiers; gold UP capsules (shoot them) upgrade the weapon you hold, and losing a life drops one tier. Sustained single-target DPS stays at or below 8 for every tier (`weaponDps` in `src/config.ts`).
+
+| Line | Tier 1 | Tier 2 | Tier 3 |
+| --- | --- | --- | --- |
+| Pistol | 1 dmg / 0.28 s | Dual, 0.22 s | Auto, 0.15 s |
+| Bow | 2 dmg / 0.55 s, arcing arrow | Twin arrows | Fire arrows x3 |
+| Crossbow | 3 dmg / 0.8 s, pierces 1 | Pierces 2 | 4 dmg, pierces 3 |
+
+Damaged enemies show a small health bar, and a red arc on the ring around the crosshair points toward whatever hurt you (cyan if the shield absorbed it). Steam vents on both stages pulse and deal 10 damage.
 
 ## Health and damage
 
@@ -83,13 +95,13 @@ src/
 
 ## Adding content later
 
-- **Weapon:** add an entry to `WEAPONS` in `src/config.ts`, plus a `WeaponId` value and a visual branch in `PlayerModel.setWeapon`.
+- **Weapon:** add a line to `WEAPONS` in `src/config.ts` (three tiers), a mesh builder in `src/entities/WeaponModels.ts`, and a card entry in `WEAPON_INFO`.
 - **Enemy:** extend `Enemy3D` in `src/entities/`, add its tuning to `config.ts`, and handle it in `Game.spawnEnemy`.
 - **Level:** write a new `LevelDef` in `src/levels/` (plain data) and pass it to `Game` in place of `level1`.
 - **Look:** change `src/theme.ts` (palette, materials, fog, CRT). Gameplay code uses material keys, not hex values.
 
 ## Phase 1 status
 
-Implemented: Vite/TypeScript/Three.js setup; pixel-scaled renderer; procedural textures; CRT overlay (V); fog and biome lighting; Pointer Lock third-person camera with crosshair; articulated player with headband ribbon, somersault jump, roll with i-frames, crouch; Rifle and Spread weapons with soft aim assist and lock-on bracket; Runner and Turret enemies; blocky explosions, hit flashes, camera shake; Level 1 (jungle, river bridge, base perimeter, placeholder stage-end wall); lives, score, checkpoints, game over; 3D debug mode.
+Implemented: Vite/TypeScript/Three.js setup; pixel-scaled renderer; procedural textures; CRT overlay (V); fog and biome lighting; Pointer Lock third-person camera with crosshair; articulated player with headband ribbon, clean jump, roll with i-frames, crouch; Pistol, Bow and Crossbow weapons with soft aim assist and lock-on bracket; Runner and Turret enemies; blocky explosions, hit flashes, camera shake; Level 1 (jungle, river bridge, base perimeter, placeholder stage-end wall); lives, score, checkpoints, game over; 3D debug mode.
 
 Not in Phase 1 (planned later): power-up capsules, Machine Gun and Laser, Sniper enemy, full stage-end boss.

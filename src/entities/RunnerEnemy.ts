@@ -42,6 +42,12 @@ export class RunnerEnemy extends Enemy3D {
       head.material as THREE.MeshStandardMaterial,
     );
     this.group.add(body, pants, head, helmet);
+    // Armour plates, shoulder guards and glowing eyes
+    this.group.add(boxMesh(0.36, 0.32, 0.05, 'turretArmor', 0, 1.02, -0.16));
+    this.group.add(boxMesh(0.16, 0.1, 0.2, 'runnerHelmet', -0.27, 1.34, 0));
+    this.group.add(boxMesh(0.16, 0.1, 0.2, 'runnerHelmet', 0.27, 1.34, 0));
+    this.group.add(boxMesh(0.2, 0.05, 0.02, 'droneEye', 0, 1.47, -0.135));
+    this.group.add(boxMesh(0.3, 0.3, 0.14, 'runnerPants', 0, 1.02, 0.2)); // backpack
 
     for (const [leg, x] of [[this.legL, -0.1], [this.legR, 0.1]] as const) {
       leg.position.set(x, 0.66, 0);
@@ -137,7 +143,7 @@ export class RunnerEnemy extends Enemy3D {
 
     // --- Contact is lethal to the player ---
     if (player.alive && world.playerHurtable() && this.hitbox.intersectsBox(player.hitbox)) {
-      world.onPlayerTouched(this.label, RUNNER.touchDamage);
+      world.onPlayerTouched(this.label, RUNNER.touchDamage, this.group.position);
     }
   }
 

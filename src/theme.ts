@@ -47,6 +47,8 @@ export interface ZoneTheme {
   fogDensity: number;
   ambient: { color: number; intensity: number };
   sun: { color: number; intensity: number; position: [number, number, number] };
+  /** Colour grade applied on High quality: saturation, contrast, tint (multiplier). */
+  grade: { sat: number; contrast: number; tint: [number, number, number]; vignette: number };
 }
 
 export type ZoneThemeId = 'jungle' | 'base' | 'sky';
@@ -61,16 +63,18 @@ export const ZONE_THEMES: Record<ZoneThemeId, ZoneTheme> = {
     fogDensity: 0.012,
     ambient: { color: 0xbfd9c0, intensity: 0.85 },
     sun: { color: 0xffe8b0, intensity: 1.5, position: [-30, 60, 20] },
+    grade: { sat: 1.18, contrast: 1.06, tint: [1.02, 1.04, 0.98], vignette: 0.28 },
   },
   base: {
     background: 0x3b4350,
     skyTop: 0x1d2433,
     skyHorizon: 0x7a6a66,
     hemiGround: 0x2a2f38,
-    fogColor: 0x4b5361,
-    fogDensity: 0.018,
-    ambient: { color: 0x9aa6b8, intensity: 0.8 },
-    sun: { color: 0xffb07a, intensity: 1.25, position: [30, 40, -20] },
+    fogColor: 0x5a6578,
+    fogDensity: 0.014,
+    ambient: { color: 0xb4c0d4, intensity: 1.05 },
+    sun: { color: 0xffb07a, intensity: 1.45, position: [30, 40, -20] },
+    grade: { sat: 1.1, contrast: 1.1, tint: [0.98, 1.0, 1.06], vignette: 0.38 },
   },
   sky: {
     background: 0xf3b27a,
@@ -81,6 +85,7 @@ export const ZONE_THEMES: Record<ZoneThemeId, ZoneTheme> = {
     fogDensity: 0.006,
     ambient: { color: 0xffd9b8, intensity: 0.7 },
     sun: { color: 0xffc27a, intensity: 1.9, position: [-40, 30, -60] },
+    grade: { sat: 1.22, contrast: 1.08, tint: [1.06, 1.0, 0.94], vignette: 0.3 },
   },
 };
 
@@ -234,6 +239,21 @@ export const MATERIALS = {
   gunshipAccent: { color: 0xff7a1f, emissive: 0xff7a1f, emissiveIntensity: 1.2 },
   carrierHull: { color: 0x2d3340, metal: 0.55, rough: 0.5 },
   carrierGlow: { color: 0x3ff3ff, emissive: 0x3ff3ff, emissiveIntensity: 1.4 },
+  lampGlow: { color: 0xffe9a8, emissive: 0xffd480, emissiveIntensity: 1.6 },
+  grassBlade: { color: 0x6fbf4a, rough: 0.9, doubleSided: true, emissive: 0x2f6a1c, emissiveIntensity: 0.6 },
+  debrisStone: { color: 0x59606c, rough: 0.9 },
+  bowWood: { color: 0x8a5a2b, rough: 0.7 },
+  bowLimb: { color: 0x4a301a, rough: 0.6 },
+  stringCord: { color: 0xece4c8 },
+  arrowShaft: { color: 0xd2ad74 },
+  arrowTip: { color: 0xc4ccd4, metal: 0.8, rough: 0.3 },
+  arrowFletch: { color: 0xd23030 },
+  crossbowStock: { color: 0x4a3020, rough: 0.7 },
+  goldTrim: { color: 0xd9a12b, metal: 0.7, rough: 0.35, emissive: 0xd9a12b, emissiveIntensity: 0.25 },
+  fireGlow: { color: 0xff7a1f, emissive: 0xff5a12, emissiveIntensity: 1.5 },
+  fireTrail: { color: 0xff9a3a, emissive: 0xff7a1f, emissiveIntensity: 1.2, additive: true, transparent: true, opacity: 0.8 },
+  softTrail: { color: 0xfff2c4, emissive: 0xfff2c4, emissiveIntensity: 0.8, additive: true, transparent: true, opacity: 0.35 },
+  redGlow: { color: 0xff3a2a, emissive: 0xff2a1a, emissiveIntensity: 1.2 },
 } satisfies Record<string, MaterialRecipe>;
 
 export type MaterialKey = keyof typeof MATERIALS;

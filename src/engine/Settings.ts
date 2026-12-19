@@ -4,6 +4,7 @@
  */
 export type Quality = 'low' | 'high';
 export type DifficultyId = 'easy' | 'normal' | 'hard';
+export type WeaponPref = 'pistol' | 'bow' | 'crossbow';
 export type AimAssistLevel = 'off' | 'low' | 'normal' | 'high';
 
 interface Prefs {
@@ -21,6 +22,7 @@ interface Prefs {
   leftHanded: boolean;
   difficulty: DifficultyId;
   showFps: boolean;
+  weapon: WeaponPref;
 }
 
 interface Stored extends Prefs {
@@ -47,6 +49,7 @@ const defaultPrefs: Prefs = {
   leftHanded: false,
   difficulty: 'normal',
   showFps: true,
+  weapon: 'pistol',
 };
 
 function load(): Stored {
@@ -105,6 +108,7 @@ export const Settings = {
   set difficulty(v: DifficultyId) { Settings.set('difficulty', v); },
   get showFps(): boolean { return data.showFps; },
   set showFps(v: boolean) { Settings.set('showFps', v); },
+  get weapon(): WeaponPref { return data.weapon; },
   get invertY(): boolean { return data.invertY; },
   get mouseSens(): number { return data.mouseSens; },
   get touchSens(): number { return data.touchSens; },

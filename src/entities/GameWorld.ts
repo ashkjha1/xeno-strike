@@ -2,6 +2,7 @@
  * GameWorld.ts — the narrow interface enemies and projectiles use to talk to the game.
  * Keeps entity code independent of Game.ts (no circular imports at runtime).
  */
+import type * as THREE from 'three';
 import type { DifficultyDef } from '../config';
 import type { Enemy3D } from './Enemy3D';
 import type { Collider } from '../engine/Collision';
@@ -21,7 +22,7 @@ export interface GameWorld {
   /** True when the player can be hurt right now (alive, not rolling, not blinking, not god mode). */
   playerHurtable(): boolean;
   /** An enemy body touched the player. Game decides what that means. */
-  onPlayerTouched(sourceLabel: string, damage: number): void;
+  onPlayerTouched(sourceLabel: string, damage: number, from?: THREE.Vector3): void;
   /** Z where the stage ends (flyers stay short of it). */
   readonly stageEndZ: number;
   /** Spawn a flying enemy (used by the carrier boss). */

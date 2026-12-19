@@ -3,7 +3,7 @@
  * somersault, dodge roll with i-frames, crouch), weapon state and respawn.
  */
 import * as THREE from 'three';
-import { CONTROLS, MOUSE, PLAYER, WEAPONS, type WeaponId, type WeaponStats } from '../config';
+import { CONTROLS, MOUSE, PLAYER, WEAPONS, type WeaponLine, type WeaponStats, type WeaponTier } from '../config';
 import { Collider, bodyBox, Body, createBody, moveBody } from '../engine/Collision';
 import type { CameraRig } from '../engine/CameraRig';
 import type { Input } from '../engine/Input';
@@ -17,13 +17,13 @@ export class Player3D extends Entity3D {
   readonly label = 'player';
   readonly model = new PlayerModel();
   readonly body: Body = createBody(PLAYER.halfWidth, PLAYER.standHeight);
-  weapon: WeaponId = PLAYER.defaultWeapon;
+  weaponLine: WeaponLine = PLAYER.defaultWeapon;
+  weaponTier: WeaponTier = 0;
 
   private fireCooldown = 0;
   private rollTimer = 0;
   private rollCooldownTimer = 0;
   private iFrameTimer = 0;
-  private somersaultTimer = 0;
   private invulnTimer = 0;
   private coyoteTimer = 0;
   private jumpBufferTimer = 0;
@@ -42,12 +42,12 @@ export class Player3D extends Entity3D {
   constructor() {
     super();
     this.group.add(this.model.root);
-    this.model.setWeapon(this.weapon);
+    this.model.setWeapon(this.weaponLine, this.weaponTier);
     this.updateHitbox();
   }
 
   get stats(): WeaponStats {
-    return WEAPONS[this.weapon];
+    return WEAPONS[this.weaponLine][this.weaponTier];
   }
 
   get isRolling(): boolean {
@@ -95,9 +95,22 @@ export class Player3D extends Entity3D {
     return out.set(this.body.position.x, this.body.position.y + this.height * 0.5, this.body.position.z);
   }
 
-  setWeapon(id: WeaponId): void {
-    this.weapon = id;
-    this.model.setWeapon(id);
+  setWeapon(line: WeaponLine, tier: WeaponTier): void {
+    this.weaponLine = line;
+    this.weaponTier = tier;
+    this.model.setWeapon(line, tier);
+  }
+
+  /** One tier up. Returns false when already at the top tier. */
+  upgradeWeapon(): boolean {
+    if (this.weaponTier >= 2) return false;
+    this.setWeapon(this.weaponLine, (this.weaponTier + 1) as WeaponTier);
+    return true;
+  }
+
+  /** Losing a life costs one tier (never below the base weapon). */
+  downgradeWeapon(): void {
+    if (this.weaponTier > 0) this.setWeapon(this.weaponLine, (this.weaponTier - 1) as WeaponTier);
   }
 
   canFire(): boolean {
@@ -107,6 +120,7 @@ export class Player3D extends Entity3D {
   /** Call once per trigger pull. Starts the weapon's cooldown. */
   startCooldown(): void {
     this.fireCooldown = this.stats.cooldown;
+    this.model.cycleMuzzle();
   }
 
   /** Spawn position and facing for the weapon. */
@@ -124,7 +138,6 @@ export class Player3D extends Entity3D {
     this.rollTimer = 0;
     this.rollCooldownTimer = 0;
     this.iFrameTimer = 0;
-    this.somersaultTimer = 0;
     this.fireCooldown = 0;
     this.invulnTimer = invulnSeconds;
     this.coyoteTimer = 0;
@@ -132,7 +145,7 @@ export class Player3D extends Entity3D {
     this.shield = false;
     this.health = PLAYER.maxHealth;
     this.alive = true;
-    this.setWeapon(PLAYER.defaultWeapon);
+    this.setWeapon(this.weaponLine, this.weaponTier);
     this.group.position.copy(pos);
     this.updateHitbox();
   }
@@ -154,7 +167,6 @@ export class Player3D extends Entity3D {
     this.rollCooldownTimer -= dt;
     this.iFrameTimer -= dt;
     this.invulnTimer -= dt;
-    this.somersaultTimer -= dt;
     this.rollTimer -= dt;
     this.blinkTime += dt;
 
@@ -200,12 +212,11 @@ export class Player3D extends Entity3D {
       v.z = approach(v.z, this.moveDir.z * speed, accel * dt);
     }
 
-    // --- Jump (variable height + somersault) ---
+    // --- Jump (variable height, no flip) ---
     this.coyoteTimer = this.body.grounded ? PLAYER.coyoteTime : this.coyoteTimer - dt;
     this.jumpBufferTimer = input.wasPressed(CONTROLS.jump) ? PLAYER.jumpBuffer : this.jumpBufferTimer - dt;
     if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       v.y = PLAYER.jumpVelocity;
-      this.somersaultTimer = PLAYER.somersaultDuration;
       this.jumpBufferTimer = 0;
       this.coyoteTimer = 0;
       world.sfx.play('jump');
@@ -230,8 +241,6 @@ export class Player3D extends Entity3D {
     let flip = 0;
     if (this.rollTimer > 0) {
       flip = -(1 - this.rollTimer / PLAYER.rollDuration) * TWO_PI;
-    } else if (this.somersaultTimer > 0) {
-      flip = -(1 - this.somersaultTimer / PLAYER.somersaultDuration) * TWO_PI;
     }
     this.model.setFlip(flip);
 
@@ -240,6 +249,7 @@ export class Player3D extends Entity3D {
 
     // Blink while invulnerable after a respawn (not during rolls, which have their own look).
     const blinking = this.invulnTimer > 0;
+    this.model.setLoaded(this.fireCooldown <= 0.06);
     this.model.setVisible(!blinking || Math.floor(this.blinkTime * 12) % 2 === 0);
 
     this.updateHitbox();

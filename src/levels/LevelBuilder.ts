@@ -7,12 +7,22 @@ import type { Collider } from '../engine/Collision';
 import { boxMesh } from '../engine/meshUtil';
 import type { ParticleSystem3D } from '../entities/ParticleSystem3D';
 import { material } from '../theme';
-import type { BlockDef, EnemySpawnDef, LevelDef, PropDef, TriggerDef, Vec3 } from './types';
+import type { BlockDef, EnemySpawnDef, HazardDef, LevelDef, PropDef, TriggerDef, Vec3 } from './types';
 
 export interface TriggerRuntime {
   def: TriggerDef;
   box: THREE.Box3;
   fired: boolean;
+}
+
+export interface HazardRuntime {
+  def: HazardDef;
+  pos: THREE.Vector3;
+  /** Cycle index of the last burst that already hurt the player. */
+  hitCycle: number;
+  /** 'idle' | 'warn' | 'burst' at the given level time. */
+  state(time: number): 'idle' | 'warn' | 'burst';
+  cycle(time: number): number;
 }
 
 export interface LevelRuntime {
@@ -21,6 +31,7 @@ export interface LevelRuntime {
   readonly colliders: Collider[];
   readonly triggers: TriggerRuntime[];
   readonly killBoxes: THREE.Box3[];
+  readonly hazards: HazardRuntime[];
   readonly staticEnemies: EnemySpawnDef[];
   /** Per-frame prop animation (beacons, steam, cores). */
   animate(dt: number, time: number, fx: ParticleSystem3D): void;
@@ -48,9 +59,26 @@ export function buildLevel(def: LevelDef, scene: THREE.Scene): LevelRuntime {
   }
 
   // --- Triggers ---
+  // Flowing water: scroll the shared water texture.
+  if (def.blocks.some((b) => b.material === 'water')) {
+    const tex = material('water').map;
+    if (tex) {
+      animated.push((dt) => {
+        tex.offset.x = (tex.offset.x + dt * 0.04) % 1;
+        tex.offset.y = (tex.offset.y + dt * 0.015) % 1;
+      });
+    }
+  }
+
   const triggers: TriggerRuntime[] = def.triggers.map((t) => {
     const box = new THREE.Box3(v3(t.min), v3(t.max));
     return { def: t, box, fired: false };
+  });
+
+  const hazards: HazardRuntime[] = def.hazards.map((h) => {
+    const made = buildVent(h, root);
+    animated.push(made.animate);
+    return made.runtime;
   });
 
   const killBoxes = def.killVolumes.map((k) => new THREE.Box3(v3(k.min), v3(k.max)));
@@ -61,6 +89,7 @@ export function buildLevel(def: LevelDef, scene: THREE.Scene): LevelRuntime {
     colliders,
     triggers,
     killBoxes,
+    hazards,
     staticEnemies: def.staticEnemies,
     animate(dt, time, fx) {
       for (const fn of animated) fn(dt, time, fx);
@@ -90,6 +119,45 @@ function addBlock(b: BlockDef, root: THREE.Group, colliders: Collider[]): void {
   mesh.position.copy(center);
   mesh.userData.sharedGeometry = false;
   root.add(mesh);
+}
+
+function buildVent(h: HazardDef, root: THREE.Group): { runtime: HazardRuntime; animate: (dt: number, time: number, fx: ParticleSystem3D) => void } {
+  const pos = v3(h.at);
+  const grate = new THREE.Mesh(new THREE.CylinderGeometry(h.radius, h.radius, 0.08, 10), material('gunmetal'));
+  grate.position.copy(pos).add(new THREE.Vector3(0, 0.04, 0));
+  root.add(grate);
+  const glowMat = new THREE.MeshStandardMaterial({ color: 0x331100, emissive: 0xff5a1a, emissiveIntensity: 0 });
+  glowMat.userData.unique = true;
+  const glow = new THREE.Mesh(new THREE.CylinderGeometry(h.radius * 0.8, h.radius * 0.8, 0.1, 10), glowMat);
+  glow.position.copy(pos).add(new THREE.Vector3(0, 0.06, 0));
+  root.add(glow);
+  const offset = h.offset ?? 0;
+  const phase = (t: number) => (((t + offset) % h.period) + h.period) % h.period;
+  const state = (t: number): 'idle' | 'warn' | 'burst' => {
+    const p = phase(t);
+    if (p >= h.period - h.burst) return 'burst';
+    if (p >= h.period - h.burst - h.warn) return 'warn';
+    return 'idle';
+  };
+  const runtime: HazardRuntime = {
+    def: h,
+    pos,
+    hitCycle: -1,
+    state,
+    cycle: (t) => Math.floor((t + offset) / h.period),
+  };
+  const top = pos.clone().add(new THREE.Vector3(0, 0.3, 0));
+  return {
+    runtime,
+    animate: (_dt, time, fx) => {
+      const st = state(time);
+      glowMat.emissiveIntensity = st === 'burst' ? 2 : st === 'warn' ? 0.6 + Math.sin(time * 24) * 0.5 : 0;
+      if (st === 'burst') {
+        fx.steam(top);
+        fx.steam(top);
+      }
+    },
+  };
 }
 
 type Animator = (dt: number, time: number, fx: ParticleSystem3D) => void;
@@ -178,6 +246,60 @@ function buildProp(p: PropDef): { object: THREE.Object3D; animate?: Animator } {
           // Slow breathing scale, the boss-wall "heart".
           const k = 1 + Math.sin(time * 1.8) * 0.05;
           m.scale.setScalar(k);
+        },
+      };
+    }
+    case 'lamp': {
+      const h = p.height ?? 4;
+      const g = new THREE.Group();
+      g.position.copy(v3(p.at));
+      g.add(boxMesh(0.14, h, 0.14, 'gunmetal', 0, h / 2, 0));
+      g.add(boxMesh(0.14, 0.14, 0.9, 'gunmetal', 0, h, -0.4));
+      g.add(boxMesh(0.5, 0.12, 0.34, 'lampGlow', 0, h - 0.1, -0.8));
+      return { object: g };
+    }
+    case 'grass': {
+      const geo = new THREE.ConeGeometry(0.035, 0.42, 3);
+      geo.translate(0, 0.21, 0);
+      const mesh = new THREE.InstancedMesh(geo, material('grassBlade'), p.count);
+      mesh.userData.noShadow = true;
+      mesh.frustumCulled = false;
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      const col = new THREE.Color();
+      // Deterministic scatter so the field looks the same on every load.
+      let seed = Math.floor(Math.abs(p.at[0] * 31 + p.at[2] * 17)) + 7;
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+      for (let i = 0; i < p.count; i++) {
+        const s = 0.6 + rnd() * 0.8;
+        e.set((rnd() - 0.5) * 0.35, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.35);
+        q.setFromEuler(e);
+        m.compose(
+          new THREE.Vector3(p.at[0] + (rnd() - 0.5) * p.size[0], p.at[1], p.at[2] + (rnd() - 0.5) * p.size[1]),
+          q,
+          new THREE.Vector3(s, s * (0.8 + rnd() * 0.8), s),
+        );
+        mesh.setMatrixAt(i, m);
+        col.setHSL(0.26 + rnd() * 0.08, 0.5 + rnd() * 0.2, 0.28 + rnd() * 0.16);
+        mesh.setColorAt(i, col);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      return { object: mesh };
+    }
+    case 'debris': {
+      const s = p.scale ?? 1;
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4 * s, 0), material('debrisStone'));
+      m.position.copy(v3(p.at));
+      const base = m.position.y;
+      const phase = p.at[0] * 0.7 + p.at[2] * 0.3;
+      return {
+        object: m,
+        animate: (_dt, time) => {
+          m.position.y = base + Math.sin(time * 0.6 + phase) * 0.6;
+          m.rotation.y = time * 0.15 + phase;
+          m.rotation.x = Math.sin(time * 0.3 + phase) * 0.3;
         },
       };
     }

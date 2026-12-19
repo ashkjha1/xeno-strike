@@ -46,6 +46,17 @@ export const level1: LevelDef = {
     { name: 'cover-sandbags-2', min: [5, 0, -8], max: [9, 1.0, -7], material: 'sandbag' },
     { name: 'cover-crate', min: [-1, 0, -12], max: [1, 1.2, -10], material: 'woodPlank' },
 
+    // ---- Jungle: raised catwalk (high route) beside the low path, with stepped access ----
+    { name: 'catwalk-step-1', min: [9, 0, -39.4], max: [15, 0.7, -37.8], material: 'woodPlank' },
+    { name: 'catwalk-step-2', min: [9, 0, -41], max: [15, 1.4, -39.4], material: 'woodPlank' },
+    { name: 'catwalk', min: [9, 0, -58], max: [15, 2.3, -41], material: 'woodPlank' },
+    { name: 'catwalk-rail', min: [8.9, 2.3, -58], max: [9.1, 3.1, -41], material: 'woodPlank', solid: false },
+    // Left ledge chain climbing to a lookout
+    { name: 'ledge-C', min: [-14, 0, -47], max: [-9, 0.8, -44], material: 'mossStone' },
+    { name: 'ledge-D', min: [-14, 0, -54], max: [-8, 1.6, -49], material: 'mossStone' },
+    { name: 'log-1', min: [-2, 0, -52.6], max: [2.5, 0.8, -51.8], material: 'woodPlank' },
+    { name: 'log-2', min: [-4.5, 0, -22], max: [-1.5, 0.7, -21.2], material: 'woodPlank' },
+
     // ---- Base perimeter ----
     { name: 'base-floor', min: [-16, -1, -150], max: [16, 0, -74], material: 'concrete' },
     { name: 'bunker-A', min: [-10, 0, -86], max: [-4, 3.2, -80], material: 'steelPlate' },
@@ -56,6 +67,20 @@ export const level1: LevelDef = {
     { name: 'barrier-right', min: [2, 0, -100], max: [16, 1.0, -99], material: 'hazardStripe' },
     { name: 'vent-left', min: [-16.45, 1, -112], max: [-16.4, 2.2, -106], material: 'ventGlow', solid: false },
     { name: 'vent-right', min: [16.4, 1, -122], max: [16.45, 2.2, -116], material: 'ventGlow', solid: false },
+
+    // ---- Base: gantry over the barrier, container cover, arena pillars ----
+    { name: 'gantry-step-1', min: [-15.5, 0, -91], max: [-11, 0.7, -89.5], material: 'steelPlate' },
+    { name: 'gantry-step-2', min: [-15.5, 0, -92.6], max: [-11, 1.4, -91], material: 'steelPlate' },
+    { name: 'gantry', min: [-15.5, 0, -108], max: [-11, 2.3, -92.6], material: 'steelPlate' },
+    { name: 'gantry-stripe', min: [-15.5, 2.3, -108], max: [-11, 2.4, -92.6], material: 'hazardStripe', solid: false },
+    { name: 'container-1', min: [-3, 0, -92], max: [1, 2.0, -89.5], material: 'steelPlate' },
+    { name: 'container-1-stripe', min: [-3, 2.0, -92], max: [1, 2.1, -89.5], material: 'hazardStripe', solid: false },
+    { name: 'container-2', min: [-7, 0, -119], max: [-3, 2.0, -116.5], material: 'steelPlate' },
+    { name: 'container-2-stripe', min: [-7, 2.0, -119], max: [-3, 2.1, -116.5], material: 'hazardStripe', solid: false },
+    { name: 'pillar-l1', min: [-10.5, 0, -125], max: [-9, 5, -123.5], material: 'concrete' },
+    { name: 'pillar-r1', min: [9, 0, -125], max: [10.5, 5, -123.5], material: 'concrete' },
+    { name: 'pillar-l2', min: [-10.5, 0, -128.5], max: [-9, 5, -127], material: 'concrete' },
+    { name: 'pillar-r2', min: [9, 0, -128.5], max: [10.5, 5, -127], material: 'concrete' },
 
     // ---- Stage-end defense wall ----
     { name: 'defense-wall', min: [-16, 0, -134], max: [16, 7, -132], material: 'steelPlate' },
@@ -86,7 +111,26 @@ export const level1: LevelDef = {
     { type: 'bridgePost', at: [-3.4, 0, -73.5] },
     { type: 'bridgePost', at: [3.4, 0, -73.5] },
 
+    // Grass fields
+    { type: 'grass', at: [-12, 0, -4], size: [8, 16], count: 380 },
+    { type: 'grass', at: [12, 0, -4], size: [8, 16], count: 380 },
+    { type: 'grass', at: [-12, 0, -30], size: [8, 22], count: 420 },
+    { type: 'grass', at: [12, 0, -26], size: [8, 22], count: 420 },
+    { type: 'grass', at: [-12, 0, -52], size: [8, 14], count: 300 },
+    { type: 'grass', at: [0, 0, -30], size: [10, 40], count: 260 },
+    { type: 'grass', at: [0, 0, 0], size: [10, 14], count: 160 },
+
     // Base dressing
+    { type: 'lamp', at: [-14.6, 0, -80], height: 4 },
+    { type: 'lamp', at: [14.6, 0, -80], height: 4 },
+    { type: 'lamp', at: [-14.6, 0, -92], height: 4 },
+    { type: 'lamp', at: [14.6, 0, -92], height: 4 },
+    { type: 'lamp', at: [-14.6, 0, -104], height: 4 },
+    { type: 'lamp', at: [14.6, 0, -104], height: 4 },
+    { type: 'lamp', at: [-14.6, 0, -116], height: 4 },
+    { type: 'lamp', at: [14.6, 0, -116], height: 4 },
+    { type: 'lamp', at: [-14.6, 0, -126], height: 4 },
+    { type: 'lamp', at: [14.6, 0, -126], height: 4 },
     { type: 'steamPipe', at: [-14, 0, -84], height: 4.5 },
     { type: 'steamPipe', at: [-14, 0, -110], height: 5.5 },
     { type: 'steamPipe', at: [14, 0, -102], height: 4 },
@@ -167,14 +211,21 @@ export const level1: LevelDef = {
   ],
 
   powerUps: [
-    { type: 'machine', at: [-6, 2.8, -14] },
-    { type: 'spread', at: [7, 3.0, -24] },
-    { type: 'laser', at: [0, 3.2, -112] },
+    { type: 'upgrade', at: [-6, 2.8, -14] },
+    { type: 'upgrade', at: [7, 3.0, -24] },
+    { type: 'upgrade', at: [0, 3.2, -112] },
     // Health packs: walk over to restore 20 HP
     { type: 'health', at: [0, 0.9, -16] },
     { type: 'health', at: [6, 0.9, -44] },
     { type: 'health', at: [0, 0.9, -78] },
     { type: 'health', at: [-5, 0.9, -108] },
+  ],
+
+  hazards: [
+    { at: [0, 0, -82], radius: 1.4, damage: 10, period: 3.2, burst: 1, warn: 0.8 },
+    { at: [-2, 0, -95], radius: 1.4, damage: 10, period: 3.2, burst: 1, warn: 0.8, offset: 1.1 },
+    { at: [3, 0, -108], radius: 1.4, damage: 10, period: 3.2, burst: 1, warn: 0.8, offset: 2.2 },
+    { at: [-3, 0, -113], radius: 1.4, damage: 10, period: 3.6, burst: 1, warn: 0.8, offset: 0.5 },
   ],
 
   killVolumes: [

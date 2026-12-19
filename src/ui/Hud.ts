@@ -2,6 +2,7 @@
  * Hud.ts — arcade HUD and menus as plain DOM. It never touches the 3D render loop;
  * Game pushes values in and receives callbacks out.
  */
+import { WEAPONS, WEAPON_INFO, WEAPON_LINES } from '../config';
 import { Settings, type DifficultyId, type PrefKey, type Quality } from '../engine/Settings';
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -28,7 +29,8 @@ export class Hud {
   private readonly bossLabel = byId<HTMLElement>('boss-label');
   private readonly bossFill = byId<HTMLElement>('boss-fill');
   private readonly damageFlash = byId<HTMLElement>('damage-flash');
-  private readonly damageDir = byId<HTMLElement>('dmg-dir');
+  private readonly hitRing = byId<HTMLElement>('hit-ring');
+  private readonly hitArcs: Array<{ el: HTMLElement; x: number; z: number; t: number; dur: number }> = [];
   private readonly hitMarker = byId<HTMLElement>('hitmarker');
   private readonly lockBracket = byId<HTMLElement>('lock-bracket');
   private readonly popups = byId<HTMLElement>('popups');
@@ -56,7 +58,6 @@ export class Hud {
   private settingsOrigin: HTMLElement | null = null;
   private zoneTimer = 0;
   private introTimer = 0;
-  private dirTimer = 0;
   private hitTimer = 0;
 
   onResume: (() => void) | null = null;
@@ -81,7 +82,7 @@ export class Hud {
 
     // Clicking the title starts the game, except on the difficulty buttons.
     this.title.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('.diff-btn, .btn')) return;
+      if ((e.target as HTMLElement).closest('.diff-btn, .btn, .wcard')) return;
       this.onTitleClick?.();
     });
     const diffButtons = Array.from(document.querySelectorAll<HTMLElement>('.diff-btn'));
@@ -97,6 +98,7 @@ export class Hud {
       });
     }
     syncDiff();
+    this.buildWeaponCards();
 
     this.toggleFps.checked = Settings.showFps;
     this.fpsEl.classList.toggle('hidden', !Settings.showFps);
@@ -218,6 +220,38 @@ export class Hud {
     this.rollFill.style.width = `${Math.max(0, Math.min(1, fraction)) * 100}%`;
   }
 
+  /** Title-screen loadout picker: one card per starting weapon with stat bars. */
+  private buildWeaponCards(): void {
+    const host = byId<HTMLElement>('weapon-cards');
+    const cards: HTMLElement[] = [];
+    const bar = (label: string, frac: number) =>
+      `<div class="wbar"><span>${label}</span><div><i style="width:${Math.round(Math.max(0.08, Math.min(1, frac)) * 100)}%"></i></div></div>`;
+    for (const line of WEAPON_LINES) {
+      const w = WEAPONS[line][0];
+      const info = WEAPON_INFO[line];
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'wcard';
+      card.dataset.weapon = line;
+      card.innerHTML =
+        `<div class="wname"><b>${info.icon}</b> ${info.name}</div>` +
+        bar('DMG', w.damage / 4) +
+        bar('RATE', 1 / w.cooldown / 4) +
+        bar('RANGE', (w.speed * w.life) / 160) +
+        `<div class="wblurb">${info.blurb}</div>`;
+      card.addEventListener('click', () => {
+        Settings.set('weapon', line);
+        sync();
+      });
+      host.appendChild(card);
+      cards.push(card);
+    }
+    const sync = () => {
+      for (const c of cards) c.classList.toggle('on', c.dataset.weapon === Settings.weapon);
+    };
+    sync();
+  }
+
   setWeapon(label: string, badge: string): void {
     this.weaponName.textContent = label;
     this.weaponBadge.textContent = badge;
@@ -272,12 +306,48 @@ export class Hud {
     this.damageFlash.classList.add('on');
   }
 
-  /** Arc on the screen edge pointing toward the shooter. angle: 0 = ahead, clockwise radians. */
-  showDamageDirection(angle: number): void {
-    this.damageDir.style.transform = `rotate(${angle}rad)`;
-    this.damageDir.classList.add('on');
-    window.clearTimeout(this.dirTimer);
-    this.dirTimer = window.setTimeout(() => this.damageDir.classList.remove('on'), 700);
+  /**
+   * Show an arc on a ring around the crosshair pointing toward a damage source.
+   * (x, z) is the attacker's world position; it keeps tracking as the camera turns.
+   */
+  addHitIndicator(x: number, z: number, damage: number, kind: 'hit' | 'shield' = 'hit'): void {
+    if (this.hitArcs.length === 0) {
+      for (let i = 0; i < 4; i++) {
+        const el = document.createElement('div');
+        el.className = 'hit-arc';
+        el.appendChild(document.createElement('i'));
+        el.appendChild(document.createElement('b'));
+        this.hitRing.appendChild(el);
+        this.hitArcs.push({ el, x: 0, z: 0, t: 0, dur: 1 });
+      }
+    }
+    // Reuse an arc already pointing at (about) the same attacker, else a free one, else the oldest.
+    let slot = this.hitArcs.find((a) => a.t > 0 && Math.hypot(a.x - x, a.z - z) < 3);
+    slot ??= this.hitArcs.find((a) => a.t <= 0);
+    slot ??= this.hitArcs.reduce((o, a) => (a.t < o.t ? a : o));
+    slot.x = x;
+    slot.z = z;
+    slot.dur = slot.t = 1.4;
+    slot.el.classList.toggle('shield', kind === 'shield');
+    slot.el.style.setProperty('--s', String(0.8 + Math.min(1, damage / 30) * 0.7));
+    slot.el.style.display = 'block';
+  }
+
+  /** Per-frame: rotate every live arc toward its source relative to the camera. */
+  updateHitIndicators(dt: number, fx: number, fz: number, rx: number, rz: number, px: number, pz: number): void {
+    for (const a of this.hitArcs) {
+      if (a.t <= 0) continue;
+      a.t -= dt;
+      if (a.t <= 0) {
+        a.el.style.display = 'none';
+        continue;
+      }
+      const dx = a.x - px;
+      const dz = a.z - pz;
+      const angle = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+      a.el.style.transform = `rotate(${angle}rad)`;
+      a.el.style.opacity = String(Math.min(1, (a.t / a.dur) * 1.5));
+    }
   }
 
   /** Crosshair tick when the player hits something. */

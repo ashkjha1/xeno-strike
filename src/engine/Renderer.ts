@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -20,6 +21,8 @@ export class Renderer3D {
 
   private composer: EffectComposer | null = null;
   private bloom: UnrealBloomPass | null = null;
+  private gradePass: ShaderPass | null = null;
+  private readonly cloudSea = new THREE.Group();
   private quality: Quality = 'high';
   private readonly sky: THREE.Mesh;
   private readonly skyUniforms = {
@@ -67,6 +70,8 @@ export class Renderer3D {
     this.scene.add(this.sky);
     this.buildClouds();
     this.scene.add(this.clouds);
+    this.buildCloudSea();
+    this.scene.add(this.cloudSea);
 
     this.setQuality(quality);
     window.addEventListener('resize', this.resize);
@@ -105,6 +110,50 @@ export class Renderer3D {
     }
   }
 
+  /** A layer of clouds far below the player, for the sky stage. */
+  private buildCloudSea(): void {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, 'rgba(255,240,225,0.95)');
+      g.addColorStop(0.6, 'rgba(255,225,205,0.45)');
+      g.addColorStop(1, 'rgba(255,225,205,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    for (let i = 0; i < 40; i++) {
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.75 });
+      const s = new THREE.Sprite(mat);
+      const a = Math.random() * Math.PI * 2;
+      const r = 40 + Math.random() * 260;
+      s.position.set(Math.cos(a) * r, -26 - Math.random() * 22, Math.sin(a) * r);
+      const w = 70 + Math.random() * 90;
+      s.scale.set(w, w * 0.3, 1);
+      this.cloudSea.add(s);
+    }
+    this.cloudSea.visible = false;
+  }
+
+  /** Per-zone look: the sky stage shows a cloud sea; High quality gets colour grading. */
+  setZoneLook(sky: boolean, grade: { sat: number; contrast: number; tint: [number, number, number]; vignette: number }): void {
+    this.cloudSea.visible = sky;
+    this.grade = grade;
+    this.applyGrade();
+  }
+  private grade = { sat: 1, contrast: 1, tint: [1, 1, 1] as [number, number, number], vignette: 0 };
+  private applyGrade(): void {
+    const u = this.gradePass?.uniforms;
+    if (!u) return;
+    u.sat.value = this.grade.sat;
+    u.contrast.value = this.grade.contrast;
+    (u.tint.value as THREE.Vector3).set(...this.grade.tint);
+    u.vignette.value = this.grade.vignette;
+  }
+
   readonly resize = (): void => {
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
@@ -135,11 +184,34 @@ export class Renderer3D {
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 0.8);
       this.composer.addPass(this.bloom);
+      this.gradePass = new ShaderPass({
+        uniforms: {
+          tDiffuse: { value: null },
+          sat: { value: 1 },
+          contrast: { value: 1 },
+          tint: { value: new THREE.Vector3(1, 1, 1) },
+          vignette: { value: 0 },
+        },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float sat; uniform float contrast; uniform vec3 tint; uniform float vignette;
+          void main(){
+            vec4 c = texture2D(tDiffuse, vUv);
+            float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+            vec3 col = mix(vec3(l), c.rgb, sat) * tint;
+            col = (col - 0.18) * contrast + 0.18;
+            vec2 d = vUv - 0.5;
+            col *= 1.0 - vignette * smoothstep(0.25, 0.8, dot(d, d) * 2.0);
+            gl_FragColor = vec4(max(col, 0.0), c.a);
+          }`,
+      });
+      this.composer.addPass(this.gradePass);
+      this.applyGrade();
       this.composer.addPass(new OutputPass());
     } else if (!high && this.composer) {
       this.composer.dispose();
       this.composer = null;
       this.bloom = null;
+      this.gradePass = null;
     }
     this.applyShadowSize();
     this.resize();
@@ -189,6 +261,8 @@ export class Renderer3D {
   render(dt: number): void {
     this.sky.position.copy(this.camera.position);
     this.clouds.position.copy(this.camera.position);
+    this.cloudSea.position.set(this.camera.position.x, 0, this.camera.position.z);
+    this.cloudSea.rotation.y += dt * 0.004;
     this.cloudTime += dt;
     for (const c of this.clouds.children) {
       const a = (c.userData.a as number) + this.cloudTime * (c.userData.speed as number);

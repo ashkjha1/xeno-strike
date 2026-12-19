@@ -12,6 +12,10 @@ export type DamageResult = 'killed' | 'hurt' | 'blocked';
 export abstract class Enemy3D extends Entity3D {
   abstract readonly score: number;
   protected hp = 1;
+  /** Full health, captured on first damage (for the floating bar). */
+  maxHp = 0;
+  /** Game clock of the last player hit. */
+  lastHitAt = -99;
   /** Optional capsule dropped on death. */
   /** Boss flag: bigger explosion, health bar, ends the stage when killed. */
   isBoss = false;

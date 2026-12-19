@@ -14,6 +14,10 @@ interface Particle {
   drag: number;
   size: number;
   spin: THREE.Vector3;
+  /** Expanding, fading ring (shockwave). */
+  ring?: THREE.MeshBasicMaterial;
+  /** Smoke puffs grow instead of shrinking. */
+  grow?: boolean;
 }
 
 interface FlashLight {
@@ -23,7 +27,7 @@ interface FlashLight {
   intensity: number;
 }
 
-const MAX_PARTICLES = 400;
+const MAX_PARTICLES = 500;
 
 export class ParticleSystem3D {
   readonly group = new THREE.Group();
@@ -31,6 +35,7 @@ export class ParticleSystem3D {
   private lights: FlashLight[] = [];
   private readonly cube = new THREE.BoxGeometry(1, 1, 1);
   private readonly star: THREE.ShapeGeometry;
+  private readonly ringGeo = new THREE.RingGeometry(0.85, 1, 24);
   private readonly materials = new Map<string, THREE.MeshBasicMaterial>();
 
   constructor(scene: THREE.Scene) {
@@ -76,6 +81,7 @@ export class ParticleSystem3D {
     this.group.add(p.mesh);
     if (this.particles.length > MAX_PARTICLES) {
       const old = this.particles.shift();
+      old?.ring?.dispose();
       old?.mesh.removeFromParent();
     }
   }
@@ -153,8 +159,64 @@ export class ParticleSystem3D {
   /** Full explosion: chunks, a hot flash, a light pulse. */
   explosion(pos: THREE.Vector3, scale = 1): void {
     this.burst(pos, Math.round(14 * scale), PALETTE.explosion, 7 * scale, 0.7, 0.35 * scale);
+    this.debris(pos, scale);
+    this.smoke(pos, scale);
+    if (scale >= 0.9) this.shockwave(pos, scale);
     this.flashBlob(pos, 0xffd27a, 1.4 * scale, 0.18);
     this.flashLight(pos, 0xff8a3a, 6 * scale, 0.35);
+  }
+
+  /** Dark chunks that tumble out and fall. */
+  debris(pos: THREE.Vector3, scale: number): void {
+    this.burst(pos, Math.round(6 * scale), [0x2a2a2a, 0x4a4036, 0x6b5a48], 6 * scale, 0.9, 0.22 * scale, 22);
+  }
+
+  /** Slow dark puffs that rise and grow. */
+  smoke(pos: THREE.Vector3, scale: number): void {
+    const n = Math.max(2, Math.round(3 * scale));
+    for (let i = 0; i < n; i++) {
+      const mesh = new THREE.Mesh(this.cube, this.mat(0x2e2e2e, false, 0.5));
+      mesh.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.8, Math.random() * 0.4, (Math.random() - 0.5) * 0.8));
+      const s = (0.5 + Math.random() * 0.4) * scale;
+      mesh.scale.setScalar(s * 0.6);
+      this.push({
+        mesh,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 0.8, 1.2 + Math.random() * 0.8, (Math.random() - 0.5) * 0.8),
+        life: 1.3,
+        maxLife: 1.3,
+        gravity: 0,
+        drag: 0.9,
+        size: s,
+        spin: new THREE.Vector3(1, 1, 0),
+        grow: true,
+      });
+    }
+  }
+
+  /** Flat expanding ring on the ground plane. */
+  shockwave(pos: THREE.Vector3, scale: number): void {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(this.ringGeo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.copy(pos);
+    this.push({ mesh, vel: new THREE.Vector3(), life: 0.4, maxLife: 0.4, gravity: 0, drag: 0, size: 2.2 * scale, spin: new THREE.Vector3(), ring: mat });
+  }
+
+  /** Floating ambient speck (firefly / dust / pollen). Pass a world position near the player. */
+  mote(pos: THREE.Vector3, color: number, size: number, life: number): void {
+    const mesh = new THREE.Mesh(this.cube, this.mat(color, true, 0.9));
+    mesh.position.copy(pos);
+    mesh.scale.setScalar(size);
+    this.push({
+      mesh,
+      vel: new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.3) * 0.4, (Math.random() - 0.5) * 0.6),
+      life,
+      maxLife: life,
+      gravity: 0,
+      drag: 0.1,
+      size,
+      spin: new THREE.Vector3(),
+    });
   }
 
   /** Star-shaped muzzle flash plus a brief light. */
@@ -185,6 +247,7 @@ export class ParticleSystem3D {
       const p = this.particles[i];
       p.life -= dt;
       if (p.life <= 0) {
+        p.ring?.dispose();
         p.mesh.removeFromParent();
         this.particles.splice(i, 1);
         continue;
@@ -195,7 +258,14 @@ export class ParticleSystem3D {
       p.mesh.rotation.x += p.spin.x * dt;
       p.mesh.rotation.y += p.spin.y * dt;
       const t = Math.max(0, p.life / p.maxLife);
-      p.mesh.scale.setScalar(Math.max(0.001, p.size * (0.3 + 0.7 * t)));
+      if (p.ring) {
+        p.mesh.scale.setScalar(Math.max(0.001, p.size * (0.15 + 1.4 * (1 - t))));
+        p.ring.opacity = 0.7 * t;
+      } else if (p.grow) {
+        p.mesh.scale.setScalar(Math.max(0.001, p.size * (0.6 + 1.2 * (1 - t))));
+      } else {
+        p.mesh.scale.setScalar(Math.max(0.001, p.size * (0.3 + 0.7 * t)));
+      }
     }
     for (const l of this.lights) {
       if (l.life > 0) {

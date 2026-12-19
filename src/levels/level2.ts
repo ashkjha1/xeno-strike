@@ -60,6 +60,18 @@ export const level2: LevelDef = {
     { name: 'tower-sniper', min: [-5.5, 0, -109], max: [-3.5, 3.6, -107], material: 'steelPlate' },
     { name: 'tower-guard-l', min: [-9.5, 0, -148.5], max: [-6.5, 3.5, -145.5], material: 'steelPlate' },
     { name: 'tower-guard-r', min: [6.5, 0, -148.5], max: [9.5, 3.5, -145.5], material: 'steelPlate' },
+    // Stepping stones across the first two gaps
+    { name: 'stone-1a', min: [-4.5, -1.2, -24.9], max: [-1.5, 0, -23.4], material: 'bridgeDeck' },
+    { name: 'stone-1b', min: [1.5, -1.2, -25.2], max: [4.5, 0, -23.7], material: 'bridgeDeck' },
+    { name: 'stone-2a', min: [-4.5, -1.2, -55.2], max: [-1.5, 0, -53.7], material: 'bridgeDeck' },
+    { name: 'stone-2b', min: [1.5, -1.2, -54.9], max: [4.5, 0, -53.4], material: 'bridgeDeck' },
+    // Windshield-style cover barriers
+    { name: 'shield-a', min: [2, 0, -19.2], max: [5.5, 1.5, -18.8], material: 'steelPlate' },
+    { name: 'shield-b', min: [-5.5, 0, -47], max: [-2, 1.5, -46.6], material: 'steelPlate' },
+    { name: 'shield-c', min: [-4, 0, -86.4], max: [0, 1.5, -86], material: 'steelPlate' },
+    { name: 'shield-d', min: [0, 0, -120], max: [4, 1.5, -119.6], material: 'steelPlate' },
+    // Mid-span gunship pad (raised)
+    { name: 'pad-mid', min: [-1.5, 0, -70], max: [1.5, 0.5, -67.5], material: 'steelPlate' },
     { name: 'pylon-l0', min: [-10, -70, -7], max: [-8, 16, -5], material: 'steelPlate', solid: false },
     { name: 'pylon-r0', min: [8, -70, -7], max: [10, 16, -5], material: 'steelPlate', solid: false },
     { name: 'cable-0', min: [-10, 13.5, -6.2], max: [10, 13.8, -5.8], material: 'gunmetal', solid: false },
@@ -83,6 +95,25 @@ export const level2: LevelDef = {
     { type: 'beacon', at: [12.5, 1.1, -127] },
     { type: 'steamPipe', at: [-5.5, 0, -30], height: 3.5 },
     { type: 'steamPipe', at: [5.5, 0, -98], height: 3.5 },
+    { type: 'lamp', at: [-5.7, 0, -6], height: 3.4 },
+    { type: 'lamp', at: [5.7, 0, -6], height: 3.4 },
+    { type: 'lamp', at: [-5.7, 0, -40], height: 3.4 },
+    { type: 'lamp', at: [5.7, 0, -40], height: 3.4 },
+    { type: 'lamp', at: [-5.7, 0, -72], height: 3.4 },
+    { type: 'lamp', at: [5.7, 0, -72], height: 3.4 },
+    { type: 'lamp', at: [-5.7, 0, -108], height: 3.4 },
+    { type: 'lamp', at: [5.7, 0, -108], height: 3.4 },
+    { type: 'debris', at: [-18, 2, -140], scale: 1.2 },
+    { type: 'debris', at: [19, -3, -146], scale: 1.6 },
+    { type: 'debris', at: [-22, 6, -156], scale: 1.0 },
+    { type: 'debris', at: [21, 4, -162], scale: 1.3 },
+    { type: 'debris', at: [-16, -4, -166], scale: 0.9 },
+    { type: 'debris', at: [17, 8, -132], scale: 0.8 },
+    { type: 'debris', at: [-20, -2, -128], scale: 1.1 },
+    { type: 'debris', at: [24, 0, -100], scale: 1.8 },
+    { type: 'debris', at: [-25, 3, -60], scale: 1.5 },
+    { type: 'debris', at: [26, -5, -30], scale: 2.0 },
+    { type: 'debris', at: [-24, -2, -10], scale: 1.4 },
   ],
 
   triggers: [
@@ -150,10 +181,10 @@ export const level2: LevelDef = {
   ],
 
   powerUps: [
-    { type: 'machine', at: [-2, 2.8, -22] },
-    { type: 'spread', at: [3, 3.0, -50] },
+    { type: 'upgrade', at: [-2, 2.8, -22] },
+    { type: 'upgrade', at: [3, 3.0, -50] },
     { type: 'shield', at: [0, 2.8, -64] },
-    { type: 'laser', at: [0, 3.2, -92] },
+    { type: 'upgrade', at: [0, 3.2, -92] },
     { type: 'life', at: [0, 3.0, -121] },
     // Health packs: walk over to restore 20 HP
     { type: 'health', at: [3, 0.9, -28] },
@@ -161,6 +192,11 @@ export const level2: LevelDef = {
     { type: 'health', at: [3, 0.9, -96] },
     { type: 'health', at: [-3, 0.9, -122] },
     { type: 'shield', at: [0, 2.8, -128] },
+  ],
+
+  hazards: [
+    { at: [3.5, 0, -62], radius: 1.3, damage: 10, period: 3.4, burst: 1, warn: 0.8 },
+    { at: [-3, 0, -100], radius: 1.3, damage: 10, period: 3.4, burst: 1, warn: 0.8, offset: 1.7 },
   ],
 
   killVolumes: [],

@@ -7,8 +7,9 @@ import { AUDIO } from '../config';
 import { Settings } from '../engine/Settings';
 
 export type SfxName =
-  | 'shotRifle'
-  | 'shotSpread'
+  | 'shotPistol'
+  | 'shotBow'
+  | 'shotCrossbow'
   | 'enemyShot'
   | 'impactMetal'
   | 'impactFlesh'
@@ -91,13 +92,20 @@ export class Sfx {
   play(name: SfxName): void {
     if (!this.ctx) return;
     switch (name) {
-      case 'shotRifle':
-        this.tone('square', 900, 180, 0.09, 0.12);
-        this.burst(0.06, 0.18, 4000, 400);
+      case 'shotPistol':
+        this.tone('square', 1100, 220, 0.07, 0.11);
+        this.burst(0.05, 0.2, 5000, 600);
         break;
-      case 'shotSpread':
-        this.tone('sawtooth', 320, 90, 0.22, 0.16);
-        this.burst(0.18, 0.28, 2500, 200);
+      case 'shotBow':
+        // Twang: a quick pitch-dropping string plus a soft whoosh.
+        this.tone('triangle', 520, 150, 0.16, 0.14);
+        this.burst(0.12, 0.08, 3000, 900);
+        break;
+      case 'shotCrossbow':
+        // Heavy thunk and release.
+        this.tone('sawtooth', 190, 55, 0.2, 0.18);
+        this.tone('square', 700, 260, 0.06, 0.08);
+        this.burst(0.1, 0.16, 2200, 300);
         break;
       case 'enemyShot':
         this.tone('triangle', 700, 260, 0.14, 0.1);

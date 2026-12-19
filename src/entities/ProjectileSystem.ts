@@ -11,7 +11,7 @@ import type { Enemy3D } from './Enemy3D';
 import type { PowerUp3D } from './PowerUp3D';
 
 export type ProjectileOwner = 'player' | 'enemy';
-export type ProjectileStyle = 'tracer' | 'orb' | 'enemyOrb';
+export type ProjectileStyle = 'bullet' | 'arrow' | 'bolt' | 'fire' | 'enemyOrb';
 
 export interface ProjectileSpec {
   owner: ProjectileOwner;
@@ -22,6 +22,10 @@ export interface ProjectileSpec {
   speed: number;
   life: number;
   damage: number;
+  /** Extra enemies passed through (player shots). */
+  pierce?: number;
+  /** Downward acceleration (m/s²). */
+  gravity?: number;
 }
 
 export interface ProjectileHost {
@@ -41,10 +45,16 @@ const MAX_PROJECTILES = 200;
 class Projectile {
   readonly pos = new THREE.Vector3();
   readonly prev = new THREE.Vector3();
+  /** Where the shot was fired from (the shooter), used for the hit indicator. */
+  readonly origin = new THREE.Vector3();
   readonly vel = new THREE.Vector3();
   life: number;
   readonly owner: ProjectileOwner;
   readonly damage: number;
+  pierceLeft: number;
+  readonly gravity: number;
+  /** Enemies this shot already hit (so a piercing shot never hits one twice). */
+  readonly hit = new Set<Enemy3D>();
   readonly style: ProjectileStyle;
   readonly mesh: THREE.Group;
   private core: THREE.Mesh | null = null;
@@ -54,17 +64,35 @@ class Projectile {
     this.owner = spec.owner;
     this.style = spec.style;
     this.damage = spec.damage;
+    this.pierceLeft = spec.pierce ?? 0;
+    this.gravity = spec.gravity ?? 0;
     this.life = spec.life;
     this.pos.copy(spec.origin);
     this.prev.copy(spec.origin);
+    this.origin.copy(spec.origin);
     this.vel.copy(spec.dir).multiplyScalar(spec.speed);
     this.mesh = new THREE.Group();
     this.mesh.position.copy(spec.origin);
 
-    if (spec.style === 'tracer') {
+    if (spec.style === 'bullet') {
       this.mesh.add(new THREE.Mesh(shared.tracer, material('playerTracer')));
-    } else if (spec.style === 'orb') {
-      this.mesh.add(new THREE.Mesh(shared.orb, material('spreadOrb')));
+    } else if (spec.style === 'arrow' || spec.style === 'fire') {
+      const fire = spec.style === 'fire';
+      const shaft = new THREE.Mesh(shared.arrowShaft, material('arrowShaft'));
+      const tip = new THREE.Mesh(shared.arrowTip, material(fire ? 'fireGlow' : 'arrowTip'));
+      tip.position.z = -0.52;
+      const fletch = new THREE.Mesh(shared.fletch, material('arrowFletch'));
+      fletch.position.z = 0.44;
+      const trail = new THREE.Mesh(shared.trail, material(fire ? 'fireTrail' : 'softTrail'));
+      trail.position.z = 0.9;
+      this.mesh.add(shaft, tip, fletch, trail);
+    } else if (spec.style === 'bolt') {
+      const body = new THREE.Mesh(shared.boltBody, material('arrowTip'));
+      const tip = new THREE.Mesh(shared.boltTip, material('gunmetal'));
+      tip.position.z = -0.5;
+      const trail = new THREE.Mesh(shared.trail, material('softTrail'));
+      trail.position.z = 0.9;
+      this.mesh.add(body, tip, trail);
     } else {
       const outer = new THREE.Mesh(shared.enemyOuter, material('enemyShot'));
       const core = new THREE.Mesh(shared.enemyCore, material('enemyShotCore'));
@@ -77,6 +105,11 @@ class Projectile {
   update(dt: number): void {
     this.age += dt;
     this.prev.copy(this.pos);
+    if (this.gravity) {
+      this.vel.y -= this.gravity * dt;
+      // Point the arrow along its flight path.
+      this.mesh.lookAt(this.pos.x + this.vel.x, this.pos.y + this.vel.y, this.pos.z + this.vel.z);
+    }
     this.pos.addScaledVector(this.vel, dt);
     this.life -= dt;
     this.mesh.position.copy(this.pos);
@@ -90,7 +123,12 @@ class Projectile {
 
 interface SharedGeometry {
   tracer: THREE.BoxGeometry;
-  orb: THREE.SphereGeometry;
+  arrowShaft: THREE.BoxGeometry;
+  arrowTip: THREE.BoxGeometry;
+  fletch: THREE.BoxGeometry;
+  trail: THREE.BoxGeometry;
+  boltBody: THREE.BoxGeometry;
+  boltTip: THREE.BoxGeometry;
   enemyOuter: THREE.SphereGeometry;
   enemyCore: THREE.SphereGeometry;
 }
@@ -108,7 +146,12 @@ export class ProjectileSystem {
     scene.add(this.group);
     this.shared = {
       tracer: new THREE.BoxGeometry(0.05, 0.05, 1.1),
-      orb: new THREE.SphereGeometry(0.16, 8, 6),
+      arrowShaft: new THREE.BoxGeometry(0.035, 0.035, 1.0),
+      arrowTip: new THREE.BoxGeometry(0.07, 0.07, 0.14),
+      fletch: new THREE.BoxGeometry(0.11, 0.11, 0.14),
+      trail: new THREE.BoxGeometry(0.05, 0.05, 1.6),
+      boltBody: new THREE.BoxGeometry(0.06, 0.06, 0.95),
+      boltTip: new THREE.BoxGeometry(0.1, 0.1, 0.16),
       enemyOuter: new THREE.SphereGeometry(ENEMY_SHOT.radius, 8, 6),
       enemyCore: new THREE.SphereGeometry(ENEMY_SHOT.radius * 0.45, 6, 4),
     };
@@ -174,7 +217,7 @@ export class ProjectileSystem {
 
           if (p.owner === 'player') {
             for (const e of host.enemies) {
-              if (!e.alive) continue;
+              if (!e.alive || p.hit.has(e)) continue;
               const t = rayBox(p.prev, this.dirN, Math.min(len, bestT), e.hitbox);
               if (t !== null && t < bestT) {
                 bestT = t;
@@ -202,6 +245,12 @@ export class ProjectileSystem {
           if (bestKind) {
             consumed = true;
             this.hitPoint.copy(p.prev).addScaledVector(this.dirN, bestT);
+            if (bestKind === 'enemy' && bestEnemy && p.pierceLeft > 0 && bestEnemy.vulnerable) {
+              // Piercing shot: keep flying after this enemy.
+              p.hit.add(bestEnemy);
+              p.pierceLeft -= 1;
+              consumed = false;
+            }
             if (bestKind === 'solid' && solid) {
               this.normal.copy(this.dirN).multiplyScalar(-1);
               host.onSolidImpact(this.hitPoint, this.normal, p.owner);
@@ -210,7 +259,7 @@ export class ProjectileSystem {
             } else if (bestKind === 'powerup' && bestPowerUp) {
               host.onPowerUpImpact(bestPowerUp, this.hitPoint);
             } else if (bestKind === 'player') {
-              host.onPlayerImpact(this.hitPoint, p.damage, p.prev);
+              host.onPlayerImpact(this.hitPoint, p.damage, p.origin);
             }
           }
         }

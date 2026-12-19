@@ -5,7 +5,8 @@
  * Visual styling (colors, textures, CRT, fog) lives in src/theme.ts instead.
  */
 
-export type WeaponId = 'rifle' | 'spread' | 'machine' | 'laser';
+export type WeaponLine = 'pistol' | 'bow' | 'crossbow';
+export type WeaponTier = 0 | 1 | 2;
 
 /* ------------------------------------------------------------------ */
 /* Game flow                                                           */
@@ -49,7 +50,6 @@ export const PLAYER = {
   jumpVelocity: 12,
   /** Releasing Space while rising multiplies vertical speed by this (variable jump). */
   jumpCutMultiplier: 0.45,
-  somersaultDuration: 0.6,
   /** Dodge roll / dash. */
   rollSpeed: 14,
   rollDuration: 0.32,
@@ -69,8 +69,8 @@ export const PLAYER = {
   invertY: false,
   minPitchDeg: -35,
   maxPitchDeg: 55,
-  /** Starting weapon, also what you get back after dying. */
-  defaultWeapon: 'rifle' as WeaponId,
+  /** Starting weapon line (the title screen overrides this). */
+  defaultWeapon: 'pistol' as WeaponLine,
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -122,7 +122,8 @@ export const AIM_ASSIST = {
 /* Weapons                                                             */
 /* ------------------------------------------------------------------ */
 export interface WeaponStats {
-  id: WeaponId;
+  line: WeaponLine;
+  tier: WeaponTier;
   label: string;
   /** Single letter shown on the HUD badge. */
   badge: string;
@@ -130,7 +131,7 @@ export interface WeaponStats {
   cooldown: number;
   /** Projectiles per trigger pull. */
   pelletCount: number;
-  /** Total horizontal fan angle for multi-pellet weapons (degrees). */
+  /** Total horizontal fan angle for multi-projectile weapons (degrees). */
   fanAngleDeg: number;
   /** Projectile speed (m/s). */
   speed: number;
@@ -138,75 +139,59 @@ export interface WeaponStats {
   life: number;
   /** Damage per hit. */
   damage: number;
-  /** Visual style: 'tracer' (thin streak), 'orb' (glowing ball), or 'beam' (instant piercing laser). */
-  style: 'tracer' | 'orb' | 'beam';
-  /** Beam range (m). Only used by 'beam' weapons. */
-  range?: number;
-  /** Hold the fire button to keep shooting. */
-  automatic: boolean;
+  /** Projectile look: pistol bullet, arrow, crossbow bolt, glowing fire arrow. */
+  style: 'bullet' | 'arrow' | 'bolt' | 'fire';
+  /** Extra enemies a projectile passes through before stopping. */
+  pierce: number;
+  /** Downward acceleration of the projectile (m/s²). The aim solver compensates for it. */
+  gravity: number;
   /** Camera shake per trigger pull (0..1 trauma). */
   shake: number;
 }
 
-export const WEAPONS: Record<WeaponId, WeaponStats> = {
-  rifle: {
-    id: 'rifle',
-    label: 'RIFLE',
-    badge: 'R',
-    cooldown: 0.14,
-    pelletCount: 1,
-    fanAngleDeg: 0,
-    speed: 95,
-    life: 1.2,
-    damage: 1,
-    style: 'tracer',
-    automatic: true,
-    shake: 0.05,
-  },
-  spread: {
-    id: 'spread',
-    label: 'SPREAD',
-    badge: 'S',
-    cooldown: 0.42,
-    pelletCount: 5,
-    fanAngleDeg: 24,
-    speed: 46,
-    life: 0.85,
-    damage: 1,
-    style: 'orb',
-    automatic: false,
-    shake: 0.09,
-  },
-  machine: {
-    id: 'machine',
-    label: 'MACHINE GUN',
-    badge: 'M',
-    cooldown: 0.07,
-    pelletCount: 1,
-    fanAngleDeg: 0,
-    speed: 110,
-    life: 1.0,
-    damage: 1,
-    style: 'tracer',
-    automatic: true,
-    shake: 0.035,
-  },
-  laser: {
-    id: 'laser',
-    label: 'LASER',
-    badge: 'L',
-    cooldown: 0.3,
-    pelletCount: 1,
-    fanAngleDeg: 0,
-    speed: 0,
-    life: 0,
-    damage: 2,
-    style: 'beam',
-    range: 120,
-    automatic: true,
-    shake: 0.08,
-  },
+/**
+ * Three weapon lines, three tiers each. Balance rule: sustained single-target DPS stays at
+ * or below 8 for every tier (see `weaponDps`); upgrades add rate, volume or piercing, never raw power.
+ */
+const mk = (
+  line: WeaponLine,
+  tier: WeaponTier,
+  label: string,
+  badge: string,
+  o: Partial<WeaponStats> & Pick<WeaponStats, 'cooldown' | 'damage' | 'speed' | 'life' | 'style'>,
+): WeaponStats => ({ line, tier, label, badge, pelletCount: 1, fanAngleDeg: 0, pierce: 0, gravity: 0, shake: 0.05, ...o });
+
+export const WEAPONS: Record<WeaponLine, readonly [WeaponStats, WeaponStats, WeaponStats]> = {
+  pistol: [
+    mk('pistol', 0, 'PISTOL', 'P', { cooldown: 0.28, damage: 1, speed: 110, life: 1.1, style: 'bullet', shake: 0.04 }),
+    mk('pistol', 1, 'DUAL PISTOLS', 'P', { cooldown: 0.22, damage: 1, speed: 115, life: 1.1, style: 'bullet', shake: 0.045 }),
+    mk('pistol', 2, 'AUTO PISTOL', 'P', { cooldown: 0.15, damage: 1, speed: 120, life: 1.1, style: 'bullet', shake: 0.05 }),
+  ],
+  bow: [
+    mk('bow', 0, 'BOW', 'B', { cooldown: 0.55, damage: 2, speed: 62, life: 2.2, style: 'arrow', gravity: 9, shake: 0.05 }),
+    mk('bow', 1, 'TWIN BOW', 'B', { cooldown: 0.55, damage: 2, speed: 64, life: 2.2, style: 'arrow', gravity: 9, pelletCount: 2, fanAngleDeg: 5, shake: 0.06 }),
+    mk('bow', 2, 'FIRE BOW', 'B', { cooldown: 0.75, damage: 2, speed: 66, life: 2.2, style: 'fire', gravity: 9, pelletCount: 3, fanAngleDeg: 10, shake: 0.07 }),
+  ],
+  crossbow: [
+    mk('crossbow', 0, 'CROSSBOW', 'X', { cooldown: 0.8, damage: 3, speed: 95, life: 1.6, style: 'bolt', gravity: 1.5, pierce: 1, shake: 0.08 }),
+    mk('crossbow', 1, 'WAR CROSSBOW', 'X', { cooldown: 0.7, damage: 3, speed: 100, life: 1.6, style: 'bolt', gravity: 1.5, pierce: 2, shake: 0.09 }),
+    mk('crossbow', 2, 'HEAVY CROSSBOW', 'X', { cooldown: 0.7, damage: 4, speed: 105, life: 1.6, style: 'bolt', gravity: 1.5, pierce: 3, shake: 0.11 }),
+  ],
 };
+
+/** Blurbs for the title-screen weapon cards. */
+export const WEAPON_INFO: Record<WeaponLine, { name: string; blurb: string; icon: string }> = {
+  pistol: { name: 'PISTOL', blurb: 'Fast and accurate. Upgrades: dual, then auto.', icon: 'P' },
+  bow: { name: 'BOW & ARROW', blurb: 'Arcing arrows. Upgrades: twin, then fire volleys.', icon: 'B' },
+  crossbow: { name: 'CROSSBOW', blurb: 'Heavy bolts that pierce. Upgrades pierce more.', icon: 'X' },
+};
+
+export const WEAPON_LINES: readonly WeaponLine[] = ['pistol', 'bow', 'crossbow'];
+
+/** Sustained single-target damage per second (all projectiles hit). */
+export function weaponDps(w: WeaponStats): number {
+  return (w.damage * w.pelletCount) / w.cooldown;
+}
 
 /* ------------------------------------------------------------------ */
 /* Power-up capsules                                                   */
@@ -305,7 +290,7 @@ export const SNIPER = {
  * Below `phase2Fraction` of its health the core adds aimed bursts.
  */
 export const BOSS = {
-  coreHp: 14,
+  coreHp: 20,
   /** Half extents of the core's hitbox (m). */
   coreHalf: 0.9,
   /** Guard turret positions, relative to the core. */
@@ -371,7 +356,7 @@ export const GUNSHIP = {
 
 /** Sky carrier boss: two hardpoints guard a reactor; launches drones. */
 export const SKY_BOSS = {
-  coreHp: 22,
+  coreHp: 28,
   coreHalf: 1.2,
   /** Hardpoint turrets, relative to the reactor. */
   guardOffsets: [
@@ -415,8 +400,8 @@ export const FEEL = {
   /** Chance that a killed runner drops a shield capsule. */
   runnerDropChance: 0.1,
   /** Chance that a killed runner / drone leaves a health pack. */
-  runnerHealthChance: 0.12,
-  droneHealthChance: 0.08,
+  runnerHealthChance: 0.04,
+  droneHealthChance: 0.03,
   /** HP restored by a health pack. */
   healthPackHeal: 20,
   shieldInvuln: 1.2,
@@ -473,10 +458,6 @@ export const CONTROLS = {
   fullscreen: ['KeyF'],
   debug: ['Backquote'],
   godMode: ['KeyG'],
-  weapon1: ['Digit1'],
-  weapon2: ['Digit2'],
-  weapon3: ['Digit3'],
-  weapon4: ['Digit4'],
   restart: ['KeyR', 'Enter'],
 } as const;
 

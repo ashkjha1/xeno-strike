@@ -28,7 +28,12 @@ export type PropDef =
   | { type: 'beacon'; at: Vec3 }
   | { type: 'bridgePost'; at: Vec3 }
   | { type: 'alienCore'; at: Vec3; scale?: number }
-  | { type: 'canopy'; at: Vec3; scale?: number };
+  | { type: 'canopy'; at: Vec3; scale?: number }
+  | { type: 'lamp'; at: Vec3; height?: number }
+  /** Instanced grass blades scattered over a rectangle centred on `at` (x, y, z) of size [width, depth]. */
+  | { type: 'grass'; at: Vec3; size: [number, number]; count: number }
+  /** Drifting rock chunk (decorative, non-solid). */
+  | { type: 'debris'; at: Vec3; scale?: number };
 
 export interface EnemySpawnDef {
   type: 'runner' | 'turret' | 'sniper' | 'boss' | 'drone' | 'gunship' | 'skyboss';
@@ -40,7 +45,7 @@ export interface EnemySpawnDef {
 
 /** A floating power-up capsule. Shoot it to unlock the weapon. */
 export interface PowerUpDef {
-  type: 'machine' | 'spread' | 'laser' | 'shield' | 'life' | 'health';
+  type: 'upgrade' | 'shield' | 'life' | 'health';
   /** Centre of the capsule's hover point. */
   at: Vec3;
 }
@@ -64,6 +69,20 @@ export interface ZoneDef {
   theme: ZoneThemeId;
 }
 
+/** Steam vent: warns (glows), then bursts on a cycle and hurts anyone standing on it. */
+export interface HazardDef {
+  /** Centre on the floor. */
+  at: Vec3;
+  radius: number;
+  damage: number;
+  /** Seconds per cycle; the burst is the last `burst` seconds, the warning the `warn` seconds before it. */
+  period: number;
+  burst: number;
+  warn: number;
+  /** Phase offset so vents don't pulse in sync. */
+  offset?: number;
+}
+
 export interface LevelDef {
   id: string;
   name: string;
@@ -82,6 +101,8 @@ export interface LevelDef {
   staticEnemies: EnemySpawnDef[];
   /** Power-up capsules, placed at load time. Collected ones stay collected until the level restarts. */
   powerUps: PowerUpDef[];
+  /** Pulsing steam vents (10 damage, once per burst). */
+  hazards: HazardDef[];
   /** Falling into these boxes (by feet position) kills the player, e.g. a river. */
   killVolumes: Array<{ min: Vec3; max: Vec3 }>;
 }

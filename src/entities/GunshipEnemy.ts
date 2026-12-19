@@ -31,7 +31,7 @@ export class GunshipEnemy extends Enemy3D {
     super();
     this.hp = GUNSHIP.hp;
     const r = Math.random();
-    this.dropKind = r < 0.5 ? 'health' : r < 0.85 ? 'shield' : 'life';
+    this.dropKind = r < 0.2 ? 'health' : r < 0.6 ? 'shield' : r < 0.7 ? 'life' : null;
     this.pos.copy(spawn);
     this.group.position.copy(spawn);
 
@@ -46,6 +46,11 @@ export class GunshipEnemy extends Enemy3D {
     nose.position.set(0, -0.35, -1.9);
     this.group.add(nose);
     this.group.add(boxMesh(3.4, 0.14, 0.7, 'gunshipHull', 0, 0.1, 0.3));
+    for (const sgn of [-1, 1]) {
+      this.group.add(boxMesh(0.4, 0.3, 1.2, 'gunshipHull', sgn * 1.0, -0.2, 0.1)); // side pod
+      this.group.add(boxMesh(0.12, 0.12, 0.1, 'gunshipAccent', sgn * 1.0, -0.2, -0.55)); // pod light
+      this.group.add(boxMesh(0.3, 0.06, 0.9, 'carrierGlow', sgn * 0.78, 0.05, -0.2)); // hull stripe
+    }
     this.group.add(boxMesh(0.25, 0.25, 1.0, 'gunmetal', -1.5, -0.1, -0.4));
     this.group.add(boxMesh(0.25, 0.25, 1.0, 'gunmetal', 1.5, -0.1, -0.4));
 
@@ -149,7 +154,7 @@ export class GunshipEnemy extends Enemy3D {
     this.updateHitbox();
 
     if (player.alive && world.playerHurtable() && this.hitbox.intersectsBox(player.hitbox)) {
-      world.onPlayerTouched(this.label, GUNSHIP.touchDamage);
+      world.onPlayerTouched(this.label, GUNSHIP.touchDamage, this.group.position);
     }
   }
 

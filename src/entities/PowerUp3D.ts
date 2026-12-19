@@ -1,20 +1,17 @@
 /**
  * PowerUp3D.ts — floating metallic winged capsule with a glowing letter emblem
- * ([M] / [S] / [L]) and a spinning light halo. Shoot it to unlock its weapon.
+ * ([UP] / [B] / [1UP]) and a spinning light halo. Shoot it to upgrade your weapon.
  */
 import * as THREE from 'three';
-import { POWERUP, type WeaponId } from '../config';
+import { POWERUP } from '../config';
 import { boxMesh } from '../engine/meshUtil';
 import { material, PALETTE } from '../theme';
 import { Entity3D } from './Entity3D';
 
-export type WeaponPowerKind = Exclude<WeaponId, 'rifle'>;
-export type PowerUpKind = WeaponPowerKind | 'shield' | 'life' | 'health';
+export type PowerUpKind = 'upgrade' | 'shield' | 'life' | 'health';
 
 const KIND_LOOK: Record<PowerUpKind, { letter: string; color: number; css: string }> = {
-  machine: { letter: 'M', color: PALETTE.machineCapsule, css: '#ffd23f' },
-  spread: { letter: 'S', color: PALETTE.spreadCapsule, css: '#ff7a1f' },
-  laser: { letter: 'L', color: PALETTE.laserCapsule, css: '#ff3cf0' },
+  upgrade: { letter: 'UP', color: PALETTE.machineCapsule, css: '#ffd23f' },
   shield: { letter: 'B', color: 0x3ff3ff, css: '#3ff3ff' },
   life: { letter: '1UP', color: 0x6dff6d, css: '#6dff6d' },
   health: { letter: '+', color: 0x2fd45a, css: '#2fd45a' },
@@ -52,6 +49,11 @@ export class PowerUp3D extends Entity3D {
   private readonly base: THREE.Vector3;
   private readonly phase = Math.random() * Math.PI * 2;
   private time = 0;
+  /** Falling drops descend to `restY` (gravity + a small bounce) before they start to bob. */
+  private falling = false;
+  private fallY = 0;
+  private fallVy = 0;
+  private restY = 0;
 
   constructor(readonly kind: PowerUpKind, at: THREE.Vector3) {
     super();
@@ -108,10 +110,34 @@ export class PowerUp3D extends Entity3D {
   /** Advances bobbing, spin, and halo animation. `time` is any monotonically rising clock. */
   update(dt: number): void {
     this.time += dt;
+    if (this.falling) {
+      this.fallVy -= 14 * dt;
+      this.fallY += this.fallVy * dt;
+      if (this.fallY <= this.restY) {
+        this.fallY = this.restY;
+        if (this.fallVy < -3) this.fallVy = -this.fallVy * 0.3;
+        else this.falling = false;
+      }
+      this.base.y = this.fallY;
+      this.group.position.y = this.fallY;
+      this.pod.rotation.y += dt * POWERUP.podSpin * 3;
+      this.halo.rotation.z += dt * POWERUP.haloSpin;
+      this.updateHitbox();
+      return;
+    }
     this.group.position.y = this.base.y + Math.sin(this.time * POWERUP.bobSpeed + this.phase) * POWERUP.bobAmplitude;
     this.pod.rotation.y += dt * POWERUP.podSpin;
     this.halo.rotation.z += dt * POWERUP.haloSpin;
     this.updateHitbox();
+  }
+
+  /** Start falling from the current height until the pod rests at `restY`. */
+  fallTo(restY: number): void {
+    this.restY = restY;
+    this.fallY = this.group.position.y;
+    this.fallVy = 0;
+    this.falling = this.fallY > restY + 0.02;
+    if (!this.falling) this.base.y = restY;
   }
 
   updateHitbox(): void {
