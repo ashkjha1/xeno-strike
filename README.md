@@ -18,6 +18,8 @@ npm run build
 - `npm run build` typechecks (`tsc --noEmit`) and writes a production bundle to `./dist`.
 - `npm run typecheck` runs the typecheck alone.
 
+If the game screen stays black, turn on hardware acceleration in Chrome (`chrome://settings/system`, then relaunch). Without it Chrome refuses WebGL and the game shows an error box.
+
 Node.js 18+ must be installed on the machine. It is the only system-level tool. No global npm packages are used.
 
 ## Controls
@@ -108,4 +110,4 @@ src/
 
 Shipped: two stages (jungle-to-base with the Defense Core, sky bridge with flyers and the Sky Carrier), three weapon lines with three tiers each, power-ups and health packs, enemy health bars, directional hit indicator, settings, touch controls, GitHub Pages deploy.
 
-Not done yet: a High-quality 60 FPS check on real devices and a full scripted playthrough of both stages.
+Not done yet: a check on a real phone (touch buttons, High-quality FPS on mobile GPUs) and a human playthrough for balance feel.

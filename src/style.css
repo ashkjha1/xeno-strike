@@ -818,3 +818,18 @@ body.left-handed #btn-crouch { right: auto; left: 17vh; }
 .wbar i { display: block; height: 100%; background: var(--hud-accent); }
 .wblurb { font-size: 10px; letter-spacing: 0.5px; opacity: 0.75; margin-top: 6px; line-height: 1.3; }
 @media (max-height: 460px) { .wblurb { display: none; } .wcard { width: 130px; padding: 5px 7px; } .wcards { margin: 6px 0 2px; } }
+
+/* Short landscape screens (phones): keep the whole title menu on screen. */
+.overlay { justify-content: safe center; overflow-y: auto; }
+@media (max-height: 460px) {
+  .overlay { gap: 6px; padding: 6px 0; }
+  .overlay h1.logo { font-size: 34px; letter-spacing: 5px; text-shadow: 3px 3px 0 #8a1c1c, 4px 4px 0 #000; }
+  .overlay .tagline { margin: -4px 0 2px; font-size: 12px; letter-spacing: 6px; }
+  .overlay .cta { font-size: 14px; }
+  .overlay .help { display: none; }
+  .overlay .best { margin: 0; font-size: 12px; }
+  .overlay .btn { padding: 6px 18px; font-size: 14px; }
+  .diff-btn { padding: 4px 12px; font-size: 13px; }
+  .wcard { width: 118px; }
+  .wname { font-size: 11px; margin-bottom: 3px; }
+}
