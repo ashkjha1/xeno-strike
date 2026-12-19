@@ -1,0 +1,113 @@
+/**
+ * PowerUp3D.ts — floating metallic winged capsule with a glowing letter emblem
+ * ([M] / [S] / [L]) and a spinning light halo. Shoot it to unlock its weapon.
+ */
+import * as THREE from 'three';
+import { POWERUP, type WeaponId } from '../config';
+import { boxMesh } from '../engine/meshUtil';
+import { material, PALETTE } from '../theme';
+import { Entity3D } from './Entity3D';
+
+export type PowerUpKind = Exclude<WeaponId, 'rifle'>;
+
+const KIND_LOOK: Record<PowerUpKind, { letter: string; color: number; css: string }> = {
+  machine: { letter: 'M', color: PALETTE.machineCapsule, css: '#ffd23f' },
+  spread: { letter: 'S', color: PALETTE.spreadCapsule, css: '#ff7a1f' },
+  laser: { letter: 'L', color: PALETTE.laserCapsule, css: '#ff3cf0' },
+};
+
+/** Canvas-drawn emblem so the letter reads crisply in pixel-style. */
+function emblemTexture(letter: string, css: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('2D canvas unavailable for power-up emblem');
+  ctx.fillStyle = '#101418';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.strokeStyle = css;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 56, 56);
+  ctx.fillStyle = css;
+  ctx.font = 'bold 44px "Courier New", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`[${letter}]`, 32, 34);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export class PowerUp3D extends Entity3D {
+  readonly label = 'powerup';
+  private readonly pod = new THREE.Group();
+  private readonly halo: THREE.Mesh;
+  private readonly base: THREE.Vector3;
+  private readonly phase = Math.random() * Math.PI * 2;
+  private time = 0;
+
+  constructor(readonly kind: PowerUpKind, at: THREE.Vector3) {
+    super();
+    this.base = at.clone();
+    this.group.position.copy(at);
+    const look = KIND_LOOK[kind];
+
+    // Metallic body and wings
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), material('gunmetal'));
+    body.scale.set(1.4, 1, 1);
+    this.pod.add(body);
+    this.pod.add(boxMesh(0.9, 0.06, 0.22, 'gunmetal', -0.7, 0.05, 0));
+    this.pod.add(boxMesh(0.9, 0.06, 0.22, 'gunmetal', 0.7, 0.05, 0));
+
+    // Emblem on both faces
+    const emblemMat = new THREE.MeshBasicMaterial({ map: emblemTexture(look.letter, look.css), transparent: true });
+    emblemMat.userData.unique = true;
+    const emblem = new THREE.PlaneGeometry(0.5, 0.5);
+    const front = new THREE.Mesh(emblem, emblemMat);
+    front.position.z = 0.37;
+    const back = new THREE.Mesh(emblem, emblemMat);
+    back.position.z = -0.37;
+    back.rotation.y = Math.PI;
+    this.pod.add(front, back);
+    this.group.add(this.pod);
+
+    // Rotating halo
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: look.color,
+      transparent: true,
+      opacity: 0.7,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    haloMat.userData.unique = true;
+    this.halo = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.9, 16), haloMat);
+    this.group.add(this.halo);
+
+    this.updateHitbox();
+  }
+
+  /** Advances bobbing, spin, and halo animation. `time` is any monotonically rising clock. */
+  update(dt: number): void {
+    this.time += dt;
+    this.group.position.y = this.base.y + Math.sin(this.time * POWERUP.bobSpeed + this.phase) * POWERUP.bobAmplitude;
+    this.pod.rotation.y += dt * POWERUP.podSpin;
+    this.halo.rotation.z += dt * POWERUP.haloSpin;
+    this.updateHitbox();
+  }
+
+  updateHitbox(): void {
+    const p = this.group.position;
+    const h = POWERUP.halfSize;
+    this.hitbox.min.set(p.x - h, p.y - h, p.z - h);
+    this.hitbox.max.set(p.x + h, p.y + h, p.z + h);
+  }
+
+  /** Called when a player bullet hits the capsule. */
+  collect(): void {
+    this.alive = false;
+  }
+}

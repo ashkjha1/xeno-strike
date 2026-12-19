@@ -1,0 +1,27 @@
+# Local toolchains and dependencies (project-isolated)
+.venv/
+node_modules/
+
+# Build outputs
+dist/
+.next/
+build/
+
+# Caches
+__pycache__/
+*.pyc
+.vite/
+.cache/
+*.tsbuildinfo
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs and env
+*.log
+npm-debug.log*
+.env
+.env.*

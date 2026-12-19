@@ -1,0 +1,21 @@
+{
+  "name": "xeno-strike",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "3D third-person run-and-gun shooter inspired by Contra (Three.js + TypeScript + Vite)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

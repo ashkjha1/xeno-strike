@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Xeno Strike</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="app">
+      <!-- 3D render target. Internal 640x360, CSS-scaled with pixelated filtering. -->
+      <div id="frame">
+        <canvas id="game" width="640" height="360"></canvas>
+      </div>
+
+      <!-- Arcade HUD (never blocks the canvas). -->
+      <div id="hud">
+        <div id="hud-top">
+          <div class="hud-block">
+            <div class="label">LIVES</div>
+            <div id="hud-lives" class="value">◆◆◆</div>
+          </div>
+          <div class="hud-block">
+            <div class="label">SCORE</div>
+            <div id="hud-score" class="value">000000</div>
+          </div>
+          <div class="hud-block right">
+            <div class="label">WEAPON</div>
+            <div class="weapon">
+              <span id="hud-weapon-badge" class="badge">R</span>
+              <span id="hud-weapon-name" class="value">RIFLE</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="zone-banner"></div>
+        <div id="boss-bar" class="hidden">
+          <div class="boss-label">DEFENSE CORE</div>
+          <div class="boss-track"><div id="boss-fill"></div></div>
+        </div>
+        <div id="damage-flash"></div>
+
+        <div id="crosshair">
+          <span class="tick t"></span>
+          <span class="tick b"></span>
+          <span class="tick l"></span>
+          <span class="tick r"></span>
+          <span class="dot"></span>
+        </div>
+        <div id="lock-bracket"></div>
+        <div id="popups"></div>
+
+        <pre id="debug-panel" class="hidden"></pre>
+      </div>
+
+      <!-- Menus: title, pause, game over. These are the only clickable HUD layers. -->
+      <div id="title" class="overlay">
+        <h1 class="logo">XENO STRIKE</h1>
+        <p class="tagline">RUN &amp; GUN</p>
+        <p class="cta">CLICK TO START</p>
+        <div class="help">
+          <div>MOUSE aim · LMB fire (hold) · WASD move</div>
+          <div>SPACE jump · SHIFT / RMB roll · C / CTRL crouch</div>
+          <div>V CRT · P / ESC pause · ` debug</div>
+        </div>
+      </div>
+
+      <div id="pause" class="overlay hidden">
+        <h2>PAUSED</h2>
+        <button id="btn-resume" class="btn">RESUME</button>
+        <button id="btn-restart-pause" class="btn">RESTART LEVEL</button>
+        <label class="switch"><input id="toggle-crt" type="checkbox" /> CRT FILTER (V)</label>
+        <label class="switch"><input id="toggle-debug" type="checkbox" /> 3D DEBUG MODE (`)</label>
+      </div>
+
+      <!-- On-screen controls for touch devices. Shown only while playing. -->
+      <div id="touch">
+        <div id="look-zone"></div>
+        <div id="joy-zone">
+          <div id="joy-base"><div id="joy-knob"></div></div>
+        </div>
+        <button id="btn-pause" class="tbtn tiny" type="button">II</button>
+        <button id="btn-crouch" class="tbtn" type="button">CROUCH</button>
+        <button id="btn-roll" class="tbtn" type="button">ROLL</button>
+        <button id="btn-jump" class="tbtn" type="button">JUMP</button>
+        <button id="btn-fire" class="tbtn big" type="button">FIRE</button>
+      </div>
+
+      <!-- Shown in portrait on phones: the game needs landscape. -->
+      <div id="rotate-hint">ROTATE YOUR DEVICE TO LANDSCAPE</div>
+
+      <div id="gameover" class="overlay hidden">
+        <h2 class="game-over">GAME OVER</h2>
+        <p>SCORE <span id="gameover-score">000000</span></p>
+        <button id="btn-restart-over" class="btn">RESTART (ENTER)</button>
+      </div>
+
+      <div id="stageclear" class="overlay hidden">
+        <h2 class="stage-clear">STAGE CLEAR</h2>
+        <p>SCORE <span id="stageclear-score">000000</span></p>
+        <button id="btn-restart-clear" class="btn">PLAY AGAIN (ENTER)</button>
+      </div>
+
+      <!-- CRT scanlines / vignette / curvature. Pointer-events: none. -->
+      <div id="crt">
+        <div class="crt-rgb"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

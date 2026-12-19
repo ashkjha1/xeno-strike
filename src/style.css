@@ -1,0 +1,598 @@
+/* Styling for the page shell, HUD, menus and the CRT overlay.
+   Retro palette/parameters for the CRT come from src/theme.ts via CSS variables set at runtime. */
+
+:root {
+  --crt-scan: 0.22;
+  --crt-vignette: 0.55;
+  --crt-curve: 0.35;
+  --crt-rgb: 0.12;
+  --hud-ink: #fff6d6;
+  --hud-accent: #ffe14d;
+  --hud-danger: #ff3d3d;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  font-family: 'Courier New', ui-monospace, Menlo, monospace;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+/* Letterboxed 16:9 viewport, scaled with nearest-neighbour filtering. */
+#frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+
+#game {
+  display: block;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: auto;
+  aspect-ratio: 16 / 9;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: crosshair;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- HUD ---------- */
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: var(--hud-ink);
+  text-shadow: 2px 2px 0 #000;
+}
+
+#hud-top {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.hud-block .label {
+  font-size: 12px;
+  letter-spacing: 2px;
+  opacity: 0.75;
+}
+
+.hud-block .value {
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+#hud-lives {
+  color: var(--hud-accent);
+}
+
+.hud-block.right {
+  text-align: right;
+}
+
+.weapon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.badge {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 6px;
+  text-align: center;
+  font-weight: bold;
+  color: #111;
+  background: var(--hud-accent);
+  border: 2px solid #000;
+  box-shadow: 2px 2px 0 #000;
+}
+
+/* Crosshair: four retro ticks around a centre dot. */
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+#crosshair .tick {
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px #000;
+}
+
+#crosshair .tick.t {
+  left: -1px;
+  top: -18px;
+  width: 2px;
+  height: 7px;
+}
+
+#crosshair .tick.b {
+  left: -1px;
+  top: 11px;
+  width: 2px;
+  height: 7px;
+}
+
+#crosshair .tick.l {
+  top: -1px;
+  left: -18px;
+  width: 7px;
+  height: 2px;
+}
+
+#crosshair .tick.r {
+  top: -1px;
+  left: 11px;
+  width: 7px;
+  height: 2px;
+}
+
+#crosshair .dot {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  width: 4px;
+  height: 4px;
+  background: var(--hud-accent);
+  box-shadow: 0 0 0 1px #000;
+}
+
+/* Lock-on bracket around the aim-assist target. */
+/* ---- Touch controls (hidden unless playing; see TouchControls.ts) ---- */
+#touch {
+  position: fixed;
+  inset: 0;
+  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  z-index: 5;
+}
+
+#touch.on {
+  display: block;
+}
+
+#touch .zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+#look-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 55%;
+}
+
+#joy-zone {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 45%;
+}
+
+#joy-base {
+  position: absolute;
+  width: 20vh;
+  height: 20vh;
+  margin: -10vh 0 0 -10vh;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 225, 77, 0.5);
+  background: rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#joy-base.on {
+  opacity: 1;
+}
+
+#joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9vh;
+  height: 9vh;
+  margin: -4.5vh 0 0 -4.5vh;
+  border-radius: 50%;
+  background: rgba(255, 225, 77, 0.55);
+}
+
+#touch .tbtn {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--hud-accent);
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--hud-accent);
+  font: bold 1.6vh 'Courier New', monospace;
+  letter-spacing: 0.2vh;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touch .tbtn.down {
+  background: rgba(255, 225, 77, 0.35);
+}
+
+#btn-fire {
+  right: 3vh;
+  bottom: 4vh;
+  width: 26vh;
+  height: 26vh;
+  font-size: 2.2vh;
+}
+
+#btn-jump {
+  right: 33vh;
+  bottom: 4vh;
+  width: 19vh;
+  height: 19vh;
+}
+
+#btn-roll {
+  right: 33vh;
+  bottom: 27vh;
+  width: 15vh;
+  height: 15vh;
+}
+
+#btn-crouch {
+  right: 17vh;
+  bottom: 33vh;
+  width: 15vh;
+  height: 15vh;
+  font-size: 1.3vh;
+}
+
+#btn-pause {
+  top: 13vh;
+  right: 2vh;
+  width: 7vh;
+  height: 7vh;
+}
+
+#rotate-hint {
+  position: fixed;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  text-align: center;
+  background: #000;
+  color: var(--hud-accent);
+  letter-spacing: 4px;
+  font-size: 16px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #rotate-hint {
+    display: flex;
+  }
+}
+
+#lock-bracket {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  display: none;
+  border: 2px solid var(--hud-danger);
+  box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000;
+  pointer-events: none;
+}
+
+#lock-bracket.on {
+  display: block;
+}
+
+#zone-banner {
+  position: absolute;
+  top: 18%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 26px;
+  font-weight: bold;
+  letter-spacing: 6px;
+  color: var(--hud-accent);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+#zone-banner.on {
+  opacity: 1;
+}
+
+#boss-bar {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 46%;
+  text-align: center;
+  pointer-events: none;
+}
+
+#boss-bar .boss-label {
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--hud-accent);
+  margin-bottom: 4px;
+}
+
+#boss-bar .boss-track {
+  height: 8px;
+  border: 1px solid var(--hud-accent);
+  background: rgba(0, 0, 0, 0.5);
+}
+
+#boss-fill {
+  height: 100%;
+  width: 100%;
+  background: #ff3cf0;
+  transition: width 0.15s;
+}
+
+#damage-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 120px 40px rgba(255, 40, 40, 0.8);
+}
+
+#damage-flash.on {
+  animation: damage 0.4s ease-out;
+}
+
+@keyframes damage {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+#popups {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.popup {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--hud-accent);
+  animation: rise 0.9s ease-out forwards;
+}
+
+@keyframes rise {
+  from {
+    opacity: 1;
+    margin-top: 0;
+  }
+  to {
+    opacity: 0;
+    margin-top: -40px;
+  }
+}
+
+#debug-panel {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b8ffb8;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid #2d6b2d;
+  pointer-events: none;
+  text-shadow: none;
+}
+
+/* ---------- Overlays (menus) ---------- */
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: rgba(0, 0, 0, 0.62);
+  color: var(--hud-ink);
+  cursor: pointer;
+  z-index: 60;
+}
+
+.overlay h1.logo {
+  margin: 0;
+  font-size: 64px;
+  letter-spacing: 8px;
+  color: var(--hud-accent);
+  text-shadow: 4px 4px 0 #8a1c1c, 6px 6px 0 #000;
+}
+
+.overlay .tagline {
+  margin: -8px 0 12px;
+  font-size: 20px;
+  letter-spacing: 10px;
+}
+
+.overlay .cta {
+  font-size: 18px;
+  animation: blink 1.1s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.overlay .help {
+  margin-top: 24px;
+  font-size: 12px;
+  line-height: 1.8;
+  opacity: 0.8;
+  text-align: center;
+}
+
+.overlay h2 {
+  margin: 0;
+  font-size: 40px;
+  letter-spacing: 6px;
+  color: var(--hud-accent);
+}
+
+.overlay h2.game-over {
+  color: var(--hud-danger);
+}
+
+.overlay h2.stage-clear {
+  color: var(--hud-accent);
+}
+
+.btn {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  min-width: 260px;
+  padding: 10px 18px;
+  color: #111;
+  background: var(--hud-accent);
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  cursor: pointer;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  background: #fff;
+  outline: none;
+}
+
+.btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 #000;
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hud-accent);
+  cursor: pointer;
+}
+
+/* ---------- CRT overlay ---------- */
+
+#crt {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  display: none;
+  border-radius: calc(var(--crt-curve) * 4vmin);
+}
+
+#crt.on {
+  display: block;
+}
+
+/* Scanlines */
+#crt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, var(--crt-scan)) 0px,
+    rgba(0, 0, 0, var(--crt-scan)) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+/* Vignette + glass-edge darkening (fakes the curved bulge). */
+#crt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, var(--crt-vignette)) 100%);
+  box-shadow: inset 0 0 calc(var(--crt-curve) * 14vmin) rgba(0, 0, 0, 0.85);
+}
+
+/* RGB phosphor subpixel tint */
+#crt .crt-rgb {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: overlay;
+  opacity: var(--crt-rgb);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 0, 0, 1) 0px,
+    rgba(0, 255, 0, 1) 1px,
+    rgba(0, 0, 255, 1) 2px
+  );
+}
