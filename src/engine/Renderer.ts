@@ -36,11 +36,24 @@ export class Renderer3D {
   private sun: THREE.DirectionalLight | null = null;
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas,
-      antialias: RENDER.antialias,
-      powerPreference: 'high-performance',
-    });
+    // Try the preferred context first, then progressively plainer ones (some Chrome setups
+    // refuse a high-performance or antialiased context).
+    let made: THREE.WebGLRenderer | null = null;
+    let lastErr: unknown = null;
+    for (const opts of [
+      { antialias: RENDER.antialias, powerPreference: 'high-performance' as const },
+      { antialias: false },
+      { antialias: false, failIfMajorPerformanceCaveat: false, powerPreference: 'low-power' as const },
+    ]) {
+      try {
+        made = new THREE.WebGLRenderer({ canvas, ...opts });
+        break;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    if (!made) throw new Error(`WebGL is unavailable in this browser (${String(lastErr)}). Enable hardware acceleration in chrome://settings/system.`);
+    this.renderer = made;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -179,6 +192,25 @@ export class Renderer3D {
     const high = q === 'high';
     this.renderer.shadowMap.enabled = true;
     if (high && !this.composer) {
+      try {
+        this.buildComposer();
+      } catch (e) {
+        // Post-processing is optional: fall back to direct rendering.
+        console.warn('Post-processing unavailable, using direct rendering', e);
+        this.composer = null;
+        this.bloom = null;
+        this.gradePass = null;
+      }
+    } else if (!high && this.composer) {
+      this.composer.dispose();
+      this.composer = null;
+      this.bloom = null;
+      this.gradePass = null;
+    }
+    this.afterQuality();
+  }
+
+  private buildComposer(): void {
       const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
       this.composer = new EffectComposer(this.renderer, target);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -207,12 +239,9 @@ export class Renderer3D {
       this.composer.addPass(this.gradePass);
       this.applyGrade();
       this.composer.addPass(new OutputPass());
-    } else if (!high && this.composer) {
-      this.composer.dispose();
-      this.composer = null;
-      this.bloom = null;
-      this.gradePass = null;
-    }
+  }
+
+  private afterQuality(): void {
     this.applyShadowSize();
     this.resize();
   }
