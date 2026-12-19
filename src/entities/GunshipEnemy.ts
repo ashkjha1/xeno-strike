@@ -30,7 +30,8 @@ export class GunshipEnemy extends Enemy3D {
   constructor(spawn: THREE.Vector3) {
     super();
     this.hp = GUNSHIP.hp;
-    this.dropKind = Math.random() < 0.7 ? 'shield' : 'life';
+    const r = Math.random();
+    this.dropKind = r < 0.5 ? 'health' : r < 0.85 ? 'shield' : 'life';
     this.pos.copy(spawn);
     this.group.position.copy(spawn);
 
@@ -148,7 +149,7 @@ export class GunshipEnemy extends Enemy3D {
     this.updateHitbox();
 
     if (player.alive && world.playerHurtable() && this.hitbox.intersectsBox(player.hitbox)) {
-      world.onPlayerTouched(this.label);
+      world.onPlayerTouched(this.label, GUNSHIP.touchDamage);
     }
   }
 
@@ -164,7 +165,7 @@ export class GunshipEnemy extends Enemy3D {
       dir: this.aim.clone(),
       speed: GUNSHIP.shotSpeed,
       life: 5,
-      damage: 1,
+      damage: GUNSHIP.shotDamage,
     });
     world.sfx.play('enemyShot');
   }

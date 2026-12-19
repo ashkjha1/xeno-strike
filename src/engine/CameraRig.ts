@@ -24,15 +24,13 @@ export class CameraRig {
   private readonly tmpDesired = new THREE.Vector3();
   private readonly ray = new THREE.Vector3();
 
-  constructor(readonly camera: THREE.PerspectiveCamera) {
-    camera.fov = CAMERA.fovDeg;
-  }
+  constructor(readonly camera: THREE.PerspectiveCamera) {}
 
   /** Mouse look. dx/dy are raw pixel deltas. */
   look(dx: number, dy: number): void {
-    const sens = PLAYER.mouseSensitivity * Settings.sensitivity;
+    const sens = PLAYER.mouseSensitivity * Settings.mouseSens;
     this.yaw -= dx * sens;
-    const invert = PLAYER.invertY ? -1 : 1;
+    const invert = Settings.invertY ? -1 : 1;
     this.pitch += invert * -dy * sens;
     this.pitch = THREE.MathUtils.clamp(this.pitch, PLAYER.minPitchDeg * DEG, PLAYER.maxPitchDeg * DEG);
   }
@@ -55,7 +53,7 @@ export class CameraRig {
 
   /** Add camera shake (trauma 0..1). */
   addTrauma(amount: number): void {
-    this.trauma = Math.min(1, this.trauma + amount);
+    this.trauma = Math.min(1, this.trauma + amount * Settings.shake);
   }
 
   /** Snap instantly behind the player (used on spawn and respawn). */

@@ -737,4 +737,61 @@ body {
   right: calc(2vh + 7vh + 10px);
   pointer-events: auto;
 }
-.touch-mode #fps { bottom: auto; top: 74px; left: 18px; }
+.touch-mode #fps { bottom: auto; top: 98px; left: 18px; }
+
+/* ---------- Player health ---------- */
+.hp {
+  position: relative;
+  margin-top: 4px;
+  width: 170px;
+  height: 14px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+}
+.hp #hud-hp-lag, .hp #hud-hp-fill { position: absolute; left: 0; top: 0; bottom: 0; }
+.hp #hud-hp-lag { background: rgba(255, 255, 255, 0.85); width: 100%; }
+.hp #hud-hp-fill { width: 100%; transition: width 0.12s; background: #46d36a; }
+.hp #hud-hp-fill.mid { background: #ffd23f; }
+.hp #hud-hp-fill.low { background: #ff3d3d; animation: hp-pulse 0.6s infinite alternate; }
+.hp #hud-hp-text {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: bold; letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #000;
+}
+@keyframes hp-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+
+#lowhp {
+  position: absolute; inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(255, 0, 0, 0.45) 100%);
+}
+#lowhp.on { opacity: 1; animation: hp-pulse 0.7s infinite alternate; }
+.touch-mode .hp { width: 130px; }
+
+/* ---------- Settings panel ---------- */
+#settings { overflow-y: auto; }
+.settings-panel {
+  width: min(92vw, 460px);
+  max-height: 62vh;
+  overflow-y: auto;
+  padding: 4px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.45);
+}
+.settings-panel h3 { margin: 12px 0 2px; font-size: 13px; letter-spacing: 4px; color: var(--hud-accent); }
+.settings-actions { display: flex; gap: 12px; margin-top: 12px; }
+.settings-link { margin-top: 6px; }
+.settings-panel .slider { font-size: 12px; min-width: 0; }
+
+/* ---------- Touch layout from settings ---------- */
+#touch .tbtn { opacity: var(--touch-opacity, 1); scale: var(--touch-scale, 1); }
+body.left-handed #joy-zone { left: auto; right: 0; }
+body.left-handed #look-zone { right: auto; left: 0; }
+body.left-handed #btn-fire { right: auto; left: 3vh; }
+body.left-handed #btn-jump { right: auto; left: 33vh; }
+body.left-handed #btn-roll { right: auto; left: 33vh; }
+body.left-handed #btn-crouch { right: auto; left: 17vh; }
+
+#touch .tbtn.aiming { border-style: dashed; background: rgba(255, 225, 77, 0.22); }

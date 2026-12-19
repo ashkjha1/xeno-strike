@@ -158,7 +158,7 @@ export class BossCore extends Enemy3D {
         dir: d,
         speed: BOSS.shotSpeed,
         life: BOSS.shotLife,
-        damage: BOSS.shotDamage,
+        damage: BOSS.ringDamage,
       });
     }
     world.sfx.play('enemyShot');
@@ -175,7 +175,7 @@ export class BossCore extends Enemy3D {
       dir: this.dir.clone(),
       speed: BOSS.shotSpeed,
       life: BOSS.shotLife,
-      damage: BOSS.shotDamage,
+      damage: BOSS.aimedDamage,
     });
     world.sfx.play('enemyShot');
   }

@@ -5,6 +5,7 @@
  */
 import { TOUCH } from '../config';
 import type { Input } from '../engine/Input';
+import { Settings } from '../engine/Settings';
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -57,6 +58,7 @@ export class TouchControls {
       ['btn-pause', TOUCH.pause],
     ];
     for (const [id, code] of buttons) this.wireButton(byId<HTMLElement>(id), code);
+    this.wireFireDrag(byId<HTMLElement>('btn-fire'));
   }
 
   /**
@@ -109,6 +111,49 @@ export class TouchControls {
     };
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
+  }
+
+  /**
+   * Hold FIRE and drag the same finger to aim. FIRE stays held the whole time (the button
+   * already captured the pointer), and the movement feeds the camera like the look zone.
+   */
+  private wireFireDrag(el: HTMLElement): void {
+    let id: number | null = null;
+    let lastX = 0;
+    let lastY = 0;
+    let startX = 0;
+    let startY = 0;
+    let dragging = false;
+    el.addEventListener('pointerdown', (e) => {
+      if (id !== null) return;
+      id = e.pointerId;
+      lastX = startX = e.clientX;
+      lastY = startY = e.clientY;
+      dragging = false;
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      // A plain tap jitters a few pixels; only start aiming after a real drag.
+      if (!dragging && Math.hypot(e.clientX - startX, e.clientY - startY) < 6) return;
+      if (!dragging) {
+        dragging = true;
+        el.classList.add('aiming');
+        lastX = e.clientX;
+        lastY = e.clientY;
+        return;
+      }
+      this.input.addTouchLook(e.clientX - lastX, e.clientY - lastY, Settings.fireDragSens);
+      lastX = e.clientX;
+      lastY = e.clientY;
+    });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      dragging = false;
+      el.classList.remove('aiming');
+    };
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
   }
 
   private joyDown(e: PointerEvent): void {

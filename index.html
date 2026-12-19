@@ -19,6 +19,7 @@
           <div class="hud-block">
             <div class="label">LIVES</div>
             <div id="hud-lives" class="value">◆◆◆</div>
+            <div class="hp"><div id="hud-hp-lag"></div><div id="hud-hp-fill"></div><span id="hud-hp-text">HP 100</span></div>
             <div id="hud-shield" class="shield-tag">SHIELD</div>
             <div class="roll-bar"><div id="hud-roll-fill"></div></div>
           </div>
@@ -46,6 +47,7 @@
           <div class="boss-track"><div id="boss-fill"></div></div>
         </div>
         <div id="damage-flash"></div>
+        <div id="lowhp"></div>
         <div id="dmg-dir"></div>
 
         <div id="crosshair">
@@ -71,6 +73,7 @@
           <button class="diff-btn" data-diff="normal" type="button">NORMAL</button>
           <button class="diff-btn" data-diff="hard" type="button">HARD</button>
         </div>
+        <button id="btn-settings-title" class="btn settings-link" type="button">SETTINGS</button>
         <p class="best">BEST <span id="best-score">000000</span></p>
         <p class="cta">CLICK TO START</p>
         <div class="help">
@@ -84,15 +87,41 @@
         <h2>PAUSED</h2>
         <button id="btn-resume" class="btn">RESUME</button>
         <button id="btn-restart-pause" class="btn">RESTART LEVEL</button>
-        <label class="slider">VOLUME <input id="set-volume" type="range" min="0" max="1" step="0.05" /></label>
-        <label class="slider">SENSITIVITY <input id="set-sens" type="range" min="0.4" max="2.5" step="0.05" /></label>
-        <label class="slider">GRAPHICS
-          <select id="set-quality"><option value="high">HIGH</option><option value="low">LOW</option></select>
-        </label>
+        <button id="btn-settings-pause" class="btn" type="button">SETTINGS</button>
         <button id="btn-fullscreen-pause" class="btn" type="button">FULLSCREEN (F)</button>
         <label class="switch"><input id="toggle-crt" type="checkbox" /> CRT FILTER (V)</label>
         <label class="switch"><input id="toggle-fps" type="checkbox" /> FPS COUNTER</label>
         <label class="switch"><input id="toggle-debug" type="checkbox" /> 3D DEBUG MODE (`)</label>
+      </div>
+
+      <div id="settings" class="overlay hidden">
+        <h2>SETTINGS</h2>
+        <div class="settings-panel">
+          <h3>AIM</h3>
+          <label class="slider">MOUSE SENSITIVITY <input data-set="mouseSens" type="range" min="0.2" max="3" step="0.05" /></label>
+          <label class="slider">TOUCH SENSITIVITY <input data-set="touchSens" type="range" min="0.2" max="3" step="0.05" /></label>
+          <label class="slider">FIRE-DRAG SENSITIVITY <input data-set="fireDragSens" type="range" min="0.2" max="3" step="0.05" /></label>
+          <label class="switch"><input data-set="invertY" type="checkbox" /> INVERT Y AXIS</label>
+          <label class="slider">AIM ASSIST
+            <select data-set="aimAssist"><option value="off">OFF</option><option value="low">LOW</option><option value="normal">NORMAL</option><option value="high">HIGH</option></select>
+          </label>
+          <h3>VIEW</h3>
+          <label class="slider">FIELD OF VIEW <input data-set="fov" type="range" min="50" max="90" step="1" /></label>
+          <label class="slider">SCREEN SHAKE <input data-set="shake" type="range" min="0" max="1" step="0.05" /></label>
+          <label class="slider">GRAPHICS
+            <select id="set-quality"><option value="high">HIGH</option><option value="low">LOW</option></select>
+          </label>
+          <h3>AUDIO</h3>
+          <label class="slider">VOLUME <input id="set-volume" type="range" min="0" max="1" step="0.05" /></label>
+          <h3>TOUCH LAYOUT</h3>
+          <label class="slider">BUTTON SIZE <input data-set="touchScale" type="range" min="0.7" max="1.3" step="0.05" /></label>
+          <label class="slider">BUTTON OPACITY <input data-set="touchOpacity" type="range" min="0.3" max="1" step="0.05" /></label>
+          <label class="switch"><input data-set="leftHanded" type="checkbox" /> LEFT-HANDED LAYOUT</label>
+        </div>
+        <div class="settings-actions">
+          <button id="btn-settings-reset" class="btn" type="button">RESET DEFAULTS</button>
+          <button id="btn-settings-back" class="btn" type="button">BACK</button>
+        </div>
       </div>
 
       <!-- On-screen controls for touch devices. Shown only while playing. -->

@@ -9,7 +9,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { CAMERA } from '../config';
 import { RENDER } from '../theme';
-import type { Quality } from './Settings';
+import { Settings, type Quality } from './Settings';
 
 const SKY_RADIUS = 450;
 
@@ -117,7 +117,7 @@ export class Renderer3D {
     const aspect = w / h;
     this.camera.aspect = aspect;
     // Keep the horizontal view from collapsing on tall/narrow windows.
-    const base = (CAMERA.fovDeg * Math.PI) / 180;
+    const base = (Settings.fov * Math.PI) / 180;
     const minAspect = 1.5;
     const fov = aspect >= minAspect ? base : 2 * Math.atan(Math.tan(base / 2) * (minAspect / aspect));
     this.camera.fov = Math.min(100, (fov * 180) / Math.PI);

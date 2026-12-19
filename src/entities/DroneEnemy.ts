@@ -147,7 +147,7 @@ export class DroneEnemy extends Enemy3D {
     if (world.playerHurtable() && this.hitbox.intersectsBox(player.hitbox)) {
       world.fx.explosion(this.pos, 0.8);
       this.alive = false;
-      world.onPlayerTouched(this.label);
+      world.onPlayerTouched(this.label, DRONE.touchDamage);
     }
   }
 

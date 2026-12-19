@@ -196,7 +196,7 @@ export class TurretEnemy extends Enemy3D {
       this.targetPos.y + (Math.random() * 2 - 1) * err - this.muzzleWorld.y,
       this.targetPos.z + (Math.random() * 2 - 1) * err - this.muzzleWorld.z,
     ).normalize();
-    world.projectiles.spawnEnemyShot(this.muzzleWorld.clone(), this.shotDir.clone());
+    world.projectiles.spawnEnemyShot(this.muzzleWorld.clone(), this.shotDir.clone(), TURRET.shotDamage);
     world.sfx.play('enemyShot');
   }
 

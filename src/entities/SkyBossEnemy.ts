@@ -175,7 +175,7 @@ export class SkyBossEnemy extends Enemy3D {
         dir: d,
         speed: SKY_BOSS.shotSpeed,
         life: SKY_BOSS.shotLife,
-        damage: 1,
+        damage: SKY_BOSS.fanDamage,
       });
     }
     world.sfx.play('enemyShot');
@@ -192,7 +192,7 @@ export class SkyBossEnemy extends Enemy3D {
       dir: this.dir.clone(),
       speed: SKY_BOSS.shotSpeed,
       life: SKY_BOSS.shotLife,
-      damage: 1,
+      damage: SKY_BOSS.aimedDamage,
     });
     world.sfx.play('enemyShot');
   }

@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import { Sfx } from '../audio/Sfx';
-import { AIM_ASSIST, BOSS, SKY_BOSS, CAMERA, CONTROLS, DEBUG, DIFFICULTY, FEEL, GAME, MOUSE, RUNNER, SNIPER, TURRET, WEAPONS, type DifficultyDef, type WeaponId } from '../config';
+import { AIM_ASSIST, PLAYER, BOSS, SKY_BOSS, CAMERA, CONTROLS, DEBUG, DIFFICULTY, FEEL, GAME, MOUSE, RUNNER, SNIPER, TURRET, WEAPONS, type DifficultyDef, type WeaponId } from '../config';
 import { AimSolver } from '../engine/AimSolver';
 import { CameraRig } from '../engine/CameraRig';
 import { type Collider, raycastSolids, rayBox } from '../engine/Collision';
@@ -138,6 +138,11 @@ export class Game implements GameWorld {
 
     this.wireInput();
     this.wireHud();
+    this.applyTouchLayout();
+    Settings.subscribe((key) => {
+      if (key === 'fov') this.gfx.resize();
+      if (key === 'touchScale' || key === 'touchOpacity' || key === 'leftHanded') this.applyTouchLayout();
+    });
     this.loadLevel(this.levelDef);
     this.hud.setLives(this.lives);
     this.hud.setScore(this.score);
@@ -243,6 +248,7 @@ export class Game implements GameWorld {
       this.refreshCombo();
     }
     this.hud.setRoll(this.player.rollCharge);
+    this.hud.setHealth(this.player.health, PLAYER.maxHealth);
     this.hud.setProgress(this.stageProgress());
     const m = this.input.consumeMouse();
     this.rig.look(m.dx, m.dy);
@@ -270,6 +276,7 @@ export class Game implements GameWorld {
 
     if (this.boss) this.hud.setBossBar(this.boss.hpFraction);
     for (const p of this.powerUps) if (p.alive) p.update(dt);
+    this.collectWalkOverPacks();
     this.powerUps = this.powerUps.filter((p) => {
       if (p.alive) return true;
       p.dispose();
@@ -317,7 +324,7 @@ export class Game implements GameWorld {
       this.respawn();
       return;
     }
-    this.killPlayer(cause, true);
+    this.killPlayer(cause);
   }
 
   private setCheckpoint(c: Vec3): void {
@@ -423,8 +430,8 @@ export class Game implements GameWorld {
   }
 
   /** GameWorld: an enemy body touched the player. */
-  onPlayerTouched(sourceLabel: string): void {
-    this.killPlayer(sourceLabel);
+  onPlayerTouched(sourceLabel: string, damage: number): void {
+    this.damagePlayer(damage, sourceLabel);
   }
 
   /** GameWorld: add camera shake. */
@@ -432,12 +439,11 @@ export class Game implements GameWorld {
     this.rig.addTrauma(amount);
   }
 
-  private killPlayer(cause: string, environmental = false, from?: THREE.Vector3): void {
-    const hurtable = environmental
-      ? this.player.alive && !this.godMode && this.respawnTimer < 0
-      : this.playerHurtable();
-    if (!hurtable) return;
-    if (this.player.shield && !environmental) {
+  /** Apply enemy damage (scaled by difficulty). Shield absorbs the whole hit; 0 HP costs a life. */
+  private damagePlayer(amount: number, cause: string, from?: THREE.Vector3): void {
+    if (!this.playerHurtable()) return;
+    if (from) this.showDamageDirection(from);
+    if (this.player.shield) {
       this.player.shield = false;
       this.hud.setShield(false);
       this.player.grantInvulnerability(FEEL.shieldInvuln);
@@ -445,12 +451,29 @@ export class Game implements GameWorld {
       this.hud.flashDamage();
       this.rig.addTrauma(CAMERA.shakeHurt * 0.6);
       this.sfx.play('pickup');
-      if (from) this.showDamageDirection(from);
       return;
     }
-    if (from) this.showDamageDirection(from);
+    const dmg = Math.max(1, Math.round(amount * this.diff.damage));
+    this.player.health = Math.max(0, this.player.health - dmg);
     this.combo = 0;
     this.hud.setCombo(1, 0);
+    this.hud.setHealth(this.player.health, PLAYER.maxHealth);
+    this.hud.flashDamage();
+    this.rig.addTrauma(CAMERA.shakeHurt * Math.min(1, Math.max(0.35, dmg / 30)));
+    this.sfx.play('hurt');
+    if (this.player.health <= 0) this.loseLife(cause);
+    else this.player.grantInvulnerability(PLAYER.hitInvuln);
+  }
+
+  /** Instant death (river, fall). Ignores shield, health and i-frames, not god mode. */
+  private killPlayer(cause: string): void {
+    if (!(this.player.alive && !this.godMode && this.respawnTimer < 0)) return;
+    this.player.health = 0;
+    this.hud.setHealth(0, PLAYER.maxHealth);
+    this.loseLife(cause);
+  }
+
+  private loseLife(cause: string): void {
     this.lastDeath = cause;
     this.player.kill();
     this.lives -= 1;
@@ -651,6 +674,9 @@ export class Game implements GameWorld {
       this.player.shield = true;
       this.hud.setShield(true);
       label = 'SHIELD';
+    } else if (kind === 'health') {
+      this.healPlayer(point);
+      return;
     } else if (kind === 'life') {
       this.lives += 1;
       this.hud.setLives(this.lives);
@@ -675,7 +701,7 @@ export class Game implements GameWorld {
         if (owner === 'player') this.sfx.play('impactMetal');
       },
       onEnemyImpact: (enemy, point, damage) => this.onEnemyHit(enemy, point, damage),
-      onPlayerImpact: (_p, _d, from) => this.killPlayer('bullet', false, from),
+      onPlayerImpact: (_p, damage, from) => this.damagePlayer(damage, 'bullet', from),
     };
   }
 
@@ -742,9 +768,36 @@ export class Game implements GameWorld {
     let kind: PowerUpKind | null = null;
     if (enemy.dropKind) kind = enemy.dropKind;
     else if (enemy instanceof RunnerEnemy && Math.random() < FEEL.runnerDropChance) kind = 'shield';
+    else if (enemy instanceof RunnerEnemy && Math.random() < FEEL.runnerHealthChance) kind = 'health';
+    else if (enemy instanceof DroneEnemy && Math.random() < FEEL.droneHealthChance) kind = 'health';
     if (!kind) return;
-    const at = new THREE.Vector3(centre.x, Math.max(centre.y, 1.6), centre.z);
+    const ground = kind === 'health';
+    const at = new THREE.Vector3(centre.x, ground ? 0.9 : Math.max(centre.y, 1.6), centre.z);
+    if (ground && enemy.hitbox.min.y > 1.5) at.y = Math.max(0.9, enemy.hitbox.min.y - 0.2);
     this.spawnPowerUp(kind, at);
+  }
+
+  /** Health packs are collected by walking into them (and kept for later at full HP). */
+  private collectWalkOverPacks(): void {
+    if (!this.player.alive) return;
+    const pc = this.player.centre(this.tmpV);
+    for (const p of this.powerUps) {
+      if (!p.alive || p.pickup !== 'walk') continue;
+      const pos = p.group.position;
+      const near = Math.hypot(pc.x - pos.x, pc.z - pos.z) < 1.3 && Math.abs(pc.y - pos.y) < 1.9;
+      if (!near || this.player.health >= PLAYER.maxHealth) continue;
+      this.healPlayer(pos);
+      p.collect();
+    }
+  }
+
+  private healPlayer(at: THREE.Vector3): void {
+    const gained = this.player.heal(FEEL.healthPackHeal);
+    this.hud.setHealth(this.player.health, PLAYER.maxHealth);
+    this.fx.flashBlob(at, 0x58ff8a, 1.2, 0.35);
+    this.sfx.play('pickup');
+    const s = this.worldToScreen(at);
+    if (s) this.hud.popup(`+${gained} HP`, s.x, s.y);
   }
 
   private spawnPowerUp(kind: PowerUpKind, at: THREE.Vector3): void {
@@ -853,6 +906,14 @@ export class Game implements GameWorld {
     }
   }
 
+  /** Touch button size, opacity and handedness come from settings via CSS variables. */
+  private applyTouchLayout(): void {
+    const root = document.documentElement.style;
+    root.setProperty('--touch-scale', String(Settings.get('touchScale')));
+    root.setProperty('--touch-opacity', String(Settings.get('touchOpacity')));
+    document.body.classList.toggle('left-handed', Settings.get('leftHanded'));
+  }
+
   private wireHud(): void {
     this.hud.onResume = () => this.resume();
     this.hud.onTitleClick = () => this.resume();
@@ -885,7 +946,7 @@ export class Game implements GameWorld {
 
   private updateView(dt: number): void {
     const locked = this.aim.result.locked;
-    if (locked && this.state === 'playing' && AIM_ASSIST.enabled) {
+    if (locked && this.state === 'playing' && AIM_ASSIST.enabled && Settings.aimAssist !== 'off') {
       const c = locked.hitbox.getCenter(this.tmpV);
       const s = this.worldToScreen(c);
       if (s) this.hud.setLockBracket(true, s.x, s.y);

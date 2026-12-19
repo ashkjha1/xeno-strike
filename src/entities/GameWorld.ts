@@ -21,7 +21,7 @@ export interface GameWorld {
   /** True when the player can be hurt right now (alive, not rolling, not blinking, not god mode). */
   playerHurtable(): boolean;
   /** An enemy body touched the player. Game decides what that means. */
-  onPlayerTouched(sourceLabel: string): void;
+  onPlayerTouched(sourceLabel: string, damage: number): void;
   /** Z where the stage ends (flyers stay short of it). */
   readonly stageEndZ: number;
   /** Spawn a flying enemy (used by the carrier boss). */

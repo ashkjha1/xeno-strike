@@ -29,6 +29,7 @@ export class Player3D extends Entity3D {
   private jumpBufferTimer = 0;
   /** A shield pickup absorbs the next hit. */
   shield = false;
+  health: number = PLAYER.maxHealth;
   private blinkTime = 0;
   private crouched = false;
   private height: number = PLAYER.standHeight;
@@ -69,6 +70,12 @@ export class Player3D extends Entity3D {
   /** 0..1 roll readiness for the HUD. */
   get rollCharge(): number {
     return this.rollTimer > 0 ? 0 : 1 - Math.max(0, Math.min(1, this.rollCooldownTimer / PLAYER.rollCooldown));
+  }
+
+  heal(amount: number): number {
+    const before = this.health;
+    this.health = Math.min(PLAYER.maxHealth, this.health + amount);
+    return this.health - before;
   }
 
   grantInvulnerability(seconds: number): void {
@@ -123,6 +130,7 @@ export class Player3D extends Entity3D {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.shield = false;
+    this.health = PLAYER.maxHealth;
     this.alive = true;
     this.setWeapon(PLAYER.defaultWeapon);
     this.group.position.copy(pos);

@@ -55,6 +55,10 @@ export const PLAYER = {
   rollDuration: 0.32,
   rollCooldown: 0.45,
   /** Grace time to still jump after leaving a ledge (s). */
+  /** Player hit points. At 0 the player loses a life. */
+  maxHealth: 100,
+  /** Brief invulnerability after taking a hit (s). */
+  hitInvuln: 0.5,
   coyoteTime: 0.1,
   /** A jump pressed this long before landing still fires (s). */
   jumpBuffer: 0.12,
@@ -224,6 +228,8 @@ export const POWERUP = {
 /* ------------------------------------------------------------------ */
 export const RUNNER = {
   hp: 2,
+  /** Damage to the player on contact. */
+  touchDamage: 20,
   halfWidth: 0.36,
   height: 1.75,
   speed: 6.2,
@@ -241,6 +247,8 @@ export const RUNNER = {
 
 export const TURRET = {
   hp: 6,
+  /** Damage per bullet. */
+  shotDamage: 10,
   /** Half extents of the turret housing hitbox. */
   halfExtents: [0.6, 0.6, 0.6] as [number, number, number],
   /** Detection distance (m). */
@@ -287,7 +295,7 @@ export const SNIPER = {
   aimErrorDeg: 1.2,
   shotSpeed: 42,
   shotLife: 4,
-  shotDamage: 1,
+  shotDamage: 30,
   score: 250,
 } as const;
 
@@ -315,7 +323,8 @@ export const BOSS = {
   aimedCooldown: 2.0,
   shotSpeed: 26,
   shotLife: 5,
-  shotDamage: 1,
+  ringDamage: 20,
+  aimedDamage: 25,
   /** Seconds of explosion shown before the results screen opens. */
   clearDelay: 1.5,
   /** The core only attacks within this distance (m). */
@@ -326,6 +335,7 @@ export const BOSS = {
 /** Bomber drone: hovers over the player, telegraphs, then dives. */
 export const DRONE = {
   hp: 1,
+  touchDamage: 25,
   halfSize: 0.55,
   speed: 9,
   hoverHeight: 6.5,
@@ -343,6 +353,8 @@ export const DRONE = {
 /** Gunship: tough flyer that holds station ahead of the player and fires aimed bursts. */
 export const GUNSHIP = {
   hp: 8,
+  touchDamage: 30,
+  shotDamage: 12,
   halfExtents: [1.5, 0.7, 1.9] as [number, number, number],
   speed: 7,
   altitude: 5.5,
@@ -374,6 +386,8 @@ export const SKY_BOSS = {
   aimedCooldown: 2.2,
   shotSpeed: 24,
   shotLife: 6,
+  fanDamage: 25,
+  aimedDamage: 30,
   droneCooldown: 6.5,
   maxDrones: 3,
   attackRange: 75,
@@ -383,11 +397,11 @@ export const SKY_BOSS = {
 
 /** Difficulty presets (selected on the title screen). */
 export const DIFFICULTY = {
-  easy: { label: 'EASY', lives: 5, cooldown: 1.35, shotSpeed: 0.85, speed: 0.88 },
-  normal: { label: 'NORMAL', lives: 3, cooldown: 1, shotSpeed: 1, speed: 1 },
-  hard: { label: 'HARD', lives: 2, cooldown: 0.75, shotSpeed: 1.15, speed: 1.12 },
+  easy: { label: 'EASY', lives: 5, cooldown: 1.35, shotSpeed: 0.85, speed: 0.88, damage: 0.7 },
+  normal: { label: 'NORMAL', lives: 3, cooldown: 1, shotSpeed: 1, speed: 1, damage: 1 },
+  hard: { label: 'HARD', lives: 2, cooldown: 0.75, shotSpeed: 1.15, speed: 1.12, damage: 1.3 },
 } as const;
-export type DifficultyDef = { label: string; lives: number; cooldown: number; shotSpeed: number; speed: number };
+export type DifficultyDef = { label: string; lives: number; cooldown: number; shotSpeed: number; speed: number; damage: number };
 
 /** Game-feel tuning. */
 export const FEEL = {
@@ -400,6 +414,11 @@ export const FEEL = {
   comboStep: 3,
   /** Chance that a killed runner drops a shield capsule. */
   runnerDropChance: 0.1,
+  /** Chance that a killed runner / drone leaves a health pack. */
+  runnerHealthChance: 0.12,
+  droneHealthChance: 0.08,
+  /** HP restored by a health pack. */
+  healthPackHeal: 20,
   shieldInvuln: 1.2,
   /** Score thresholds that award an extra life. */
   extraLifeEvery: 15000,

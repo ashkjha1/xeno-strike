@@ -155,6 +155,11 @@ export const level2: LevelDef = {
     { type: 'shield', at: [0, 2.8, -64] },
     { type: 'laser', at: [0, 3.2, -92] },
     { type: 'life', at: [0, 3.0, -121] },
+    // Health packs: walk over to restore 20 HP
+    { type: 'health', at: [3, 0.9, -28] },
+    { type: 'health', at: [-3, 0.9, -58] },
+    { type: 'health', at: [3, 0.9, -96] },
+    { type: 'health', at: [-3, 0.9, -122] },
     { type: 'shield', at: [0, 2.8, -128] },
   ],
 

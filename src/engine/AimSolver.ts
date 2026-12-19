@@ -6,6 +6,7 @@
  *    pull the aim point toward that target's centre (magnetism). Tunables: AIM_ASSIST.
  */
 import * as THREE from 'three';
+import { Settings } from './Settings';
 import { AIM_ASSIST } from '../config';
 import { Collider, hasLineOfSight, raycastSolids, rayBox } from './Collision';
 
@@ -26,6 +27,16 @@ export interface AimResult {
   locked: Targetable | null;
   /** Whether the raw ray already sits inside the locked target. */
   rawOnTarget: boolean;
+}
+
+/** Player-selected aim-assist level -> multipliers for the cone and the magnet pull. */
+export function aimAssistScale(): { cone: number; magnet: number } {
+  switch (Settings.aimAssist) {
+    case 'off': return { cone: 0, magnet: 0 };
+    case 'low': return { cone: 0.6, magnet: 0.5 };
+    case 'high': return { cone: 1.5, magnet: 1.3 };
+    default: return { cone: 1, magnet: 1 };
+  }
 }
 
 export class AimSolver {
@@ -66,9 +77,10 @@ export class AimSolver {
     result.locked = null;
 
     // 2) Soft aim assist.
-    if (!AIM_ASSIST.enabled) return result;
+    const assist = aimAssistScale();
+    if (!AIM_ASSIST.enabled || assist.cone === 0) return result;
 
-    const coneCos = Math.cos(THREE.MathUtils.degToRad(AIM_ASSIST.coneAngleDeg));
+    const coneCos = Math.cos(THREE.MathUtils.degToRad(AIM_ASSIST.coneAngleDeg * assist.cone));
     let best: Targetable | null = null;
     let bestCos = -2;
     let bestCenter: THREE.Vector3 | null = null;
@@ -92,7 +104,7 @@ export class AimSolver {
       result.locked = best;
       // Already pointing at this target: no pull needed, the ray is on it.
       if (rawTargetId !== best.id) {
-        result.point.lerp(bestCenter, AIM_ASSIST.magnetStrength);
+        result.point.lerp(bestCenter, Math.min(1, AIM_ASSIST.magnetStrength * assist.magnet));
       }
     }
     return result;

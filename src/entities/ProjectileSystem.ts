@@ -128,7 +128,7 @@ export class ProjectileSystem {
     }
   }
 
-  spawnEnemyShot(origin: THREE.Vector3, dir: THREE.Vector3): void {
+  spawnEnemyShot(origin: THREE.Vector3, dir: THREE.Vector3, damage: number = ENEMY_SHOT.damage): void {
     this.spawn({
       owner: 'enemy',
       style: 'enemyOrb',
@@ -136,7 +136,7 @@ export class ProjectileSystem {
       dir,
       speed: ENEMY_SHOT.speed,
       life: ENEMY_SHOT.life,
-      damage: ENEMY_SHOT.damage,
+      damage,
     });
   }
 
@@ -183,7 +183,7 @@ export class ProjectileSystem {
               }
             }
             for (const pu of host.powerUps) {
-              if (!pu.alive) continue;
+              if (!pu.alive || pu.pickup === 'walk') continue;
               const t = rayBox(p.prev, this.dirN, Math.min(len, bestT), pu.hitbox);
               if (t !== null && t < bestT) {
                 bestT = t;

@@ -2,6 +2,7 @@
  * Input.ts — keyboard + Pointer Lock mouse. Polled once per fixed step.
  * Keys are tracked by KeyboardEvent.code so bindings are layout-independent.
  */
+import { Settings } from './Settings';
 import { MOUSE, TOUCH } from '../config';
 
 /** Touch devices never get Pointer Lock, so the game runs without it. `?touch` forces it for testing. */
@@ -118,9 +119,11 @@ export class Input {
   }
 
   /** Drag-to-look from the touch layer, in pixels like mouse motion. */
-  addTouchLook(dx: number, dy: number): void {
-    this.mouseDx += dx * TOUCH.lookScale;
-    this.mouseDy += dy * TOUCH.lookScale;
+  addTouchLook(dx: number, dy: number, extraScale = 1): void {
+    // CameraRig multiplies by the mouse sensitivity, so divide it back out for touch.
+    const k = (TOUCH.lookScale * Settings.touchSens * extraScale) / Math.max(0.05, Settings.mouseSens);
+    this.mouseDx += dx * k;
+    this.mouseDy += dy * k;
   }
 
   /** Release every touch button and the stick (used when the controls hide). */

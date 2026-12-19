@@ -226,6 +226,8 @@ export const MATERIALS = {
   bossCore: { color: PALETTE.bossCore, emissive: PALETTE.bossCore, emissiveIntensity: 0.6 },
   sniperSight: { color: PALETTE.sniperSight, emissive: PALETTE.sniperSight, emissiveIntensity: 1, opacity: 0.85, additive: true, transparent: true },
   bridgeDeck: { texture: 'concrete', repeat: [4, 12], color: 0xc4cde0, rough: 0.7 },
+  healthCase: { color: 0xf4f6f8, rough: 0.5 },
+  healthCross: { color: 0x2fd45a, emissive: 0x2fd45a, emissiveIntensity: 1.1 },
   droneBody: { color: 0x6b7480, metal: 0.6, rough: 0.35 },
   droneEye: { color: 0xff2a2a, emissive: 0xff2a2a, emissiveIntensity: 1.6 },
   gunshipHull: { color: 0x3f4d63, metal: 0.5, rough: 0.45 },

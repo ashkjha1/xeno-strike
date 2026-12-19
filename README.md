@@ -46,6 +46,23 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 - Combo multiplier, hit markers, hit-stop on kills, shield and extra-life capsules (shoot them), coyote time and jump buffering, damage-direction arc, stage progress strip.
 - Enemies: runner, turret, sniper, drone (dives), gunship (aimed bursts); bosses: Defense Core (stage 1) and Sky Carrier (stage 2).
 
+## Health and damage
+
+The player has 100 HP. At 0 HP you lose a life and respawn at the checkpoint with full HP; falling into water or off the bridge still costs a life at once. A shield capsule absorbs one whole hit. Health packs (green medkit, walk over it) restore 20 HP. Damage per hit on Normal (Easy x0.7, Hard x1.3), tunable in `src/config.ts`:
+
+| Source | Damage |
+| --- | --- |
+| Turret bullet | 10 |
+| Gunship bullet | 12 |
+| Runner touch | 20 |
+| Defense Core ring / aimed | 20 / 25 |
+| Drone dive | 25 |
+| Sky Carrier fan / aimed | 25 / 30 |
+| Sniper shot | 30 |
+| Gunship touch | 30 |
+
+On touch devices, hold FIRE and drag the same finger to aim while shooting. All aim, view and touch-layout options are in SETTINGS (title or pause menu).
+
 ## Project layout
 
 ```

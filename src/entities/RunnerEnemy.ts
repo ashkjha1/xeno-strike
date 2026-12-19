@@ -137,7 +137,7 @@ export class RunnerEnemy extends Enemy3D {
 
     // --- Contact is lethal to the player ---
     if (player.alive && world.playerHurtable() && this.hitbox.intersectsBox(player.hitbox)) {
-      world.onPlayerTouched(this.label);
+      world.onPlayerTouched(this.label, RUNNER.touchDamage);
     }
   }
 

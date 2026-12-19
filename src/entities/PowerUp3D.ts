@@ -9,7 +9,7 @@ import { material, PALETTE } from '../theme';
 import { Entity3D } from './Entity3D';
 
 export type WeaponPowerKind = Exclude<WeaponId, 'rifle'>;
-export type PowerUpKind = WeaponPowerKind | 'shield' | 'life';
+export type PowerUpKind = WeaponPowerKind | 'shield' | 'life' | 'health';
 
 const KIND_LOOK: Record<PowerUpKind, { letter: string; color: number; css: string }> = {
   machine: { letter: 'M', color: PALETTE.machineCapsule, css: '#ffd23f' },
@@ -17,6 +17,7 @@ const KIND_LOOK: Record<PowerUpKind, { letter: string; color: number; css: strin
   laser: { letter: 'L', color: PALETTE.laserCapsule, css: '#ff3cf0' },
   shield: { letter: 'B', color: 0x3ff3ff, css: '#3ff3ff' },
   life: { letter: '1UP', color: 0x6dff6d, css: '#6dff6d' },
+  health: { letter: '+', color: 0x2fd45a, css: '#2fd45a' },
 };
 
 /** Canvas-drawn emblem so the letter reads crisply in pixel-style. */
@@ -44,6 +45,8 @@ function emblemTexture(letter: string, css: string): THREE.CanvasTexture {
 
 export class PowerUp3D extends Entity3D {
   readonly label = 'powerup';
+  /** 'shoot' capsules are opened by bullets; 'walk' packs by touching them. */
+  pickup: 'shoot' | 'walk' = 'shoot';
   private readonly pod = new THREE.Group();
   private readonly halo: THREE.Mesh;
   private readonly base: THREE.Vector3;
@@ -56,23 +59,34 @@ export class PowerUp3D extends Entity3D {
     this.group.position.copy(at);
     const look = KIND_LOOK[kind];
 
-    // Metallic body and wings
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), material('gunmetal'));
-    body.scale.set(1.4, 1, 1);
-    this.pod.add(body);
-    this.pod.add(boxMesh(0.9, 0.06, 0.22, 'gunmetal', -0.7, 0.05, 0));
-    this.pod.add(boxMesh(0.9, 0.06, 0.22, 'gunmetal', 0.7, 0.05, 0));
+    if (kind === 'health') {
+      // Medkit: white case with a glowing green cross on both faces. Walk over it to collect.
+      this.pickup = 'walk';
+      this.pod.add(boxMesh(0.95, 0.75, 0.5, 'healthCase', 0, 0, 0));
+      for (const z of [0.27, -0.27]) {
+        this.pod.add(boxMesh(0.5, 0.14, 0.06, 'healthCross', 0, 0, z));
+        this.pod.add(boxMesh(0.14, 0.5, 0.06, 'healthCross', 0, 0, z));
+      }
+    } else {
+      // Metallic body and wings
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), material('gunmetal'));
+      body.scale.set(1.4, 1, 1);
+      this.pod.add(body);
+      this.pod.add(boxMesh(0.9, 0.06, 0.22, 'gunmetal', -0.7, 0.05, 0));
+      this.pod.add(boxMesh(0.9, 0.06, 0.22, 'gunmetal', 0.7, 0.05, 0));
 
-    // Emblem on both faces
-    const emblemMat = new THREE.MeshBasicMaterial({ map: emblemTexture(look.letter, look.css), transparent: true });
-    emblemMat.userData.unique = true;
-    const emblem = new THREE.PlaneGeometry(0.5, 0.5);
-    const front = new THREE.Mesh(emblem, emblemMat);
-    front.position.z = 0.37;
-    const back = new THREE.Mesh(emblem, emblemMat);
-    back.position.z = -0.37;
-    back.rotation.y = Math.PI;
-    this.pod.add(front, back);
+      // Emblem on both faces
+      const emblemMat = new THREE.MeshBasicMaterial({ map: emblemTexture(look.letter, look.css), transparent: true });
+      emblemMat.userData.unique = true;
+      const emblem = new THREE.PlaneGeometry(0.5, 0.5);
+      const front = new THREE.Mesh(emblem, emblemMat);
+      front.position.z = 0.37;
+      const back = new THREE.Mesh(emblem, emblemMat);
+      back.position.z = -0.37;
+      back.rotation.y = Math.PI;
+      this.pod.add(front, back);
+
+    }
     this.group.add(this.pod);
 
     // Rotating halo

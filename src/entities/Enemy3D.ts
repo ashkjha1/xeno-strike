@@ -15,7 +15,7 @@ export abstract class Enemy3D extends Entity3D {
   /** Optional capsule dropped on death. */
   /** Boss flag: bigger explosion, health bar, ends the stage when killed. */
   isBoss = false;
-  dropKind: 'shield' | 'life' | null = null;
+  dropKind: 'shield' | 'life' | 'health' | null = null;
   /** Per-instance materials that flash white when hit. */
   protected flashMaterials: THREE.MeshStandardMaterial[] = [];
   private flashTimer = 0;

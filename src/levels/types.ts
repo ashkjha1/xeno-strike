@@ -40,7 +40,7 @@ export interface EnemySpawnDef {
 
 /** A floating power-up capsule. Shoot it to unlock the weapon. */
 export interface PowerUpDef {
-  type: 'machine' | 'spread' | 'laser' | 'shield' | 'life';
+  type: 'machine' | 'spread' | 'laser' | 'shield' | 'life' | 'health';
   /** Centre of the capsule's hover point. */
   at: Vec3;
 }

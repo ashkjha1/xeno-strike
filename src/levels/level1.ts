@@ -170,6 +170,11 @@ export const level1: LevelDef = {
     { type: 'machine', at: [-6, 2.8, -14] },
     { type: 'spread', at: [7, 3.0, -24] },
     { type: 'laser', at: [0, 3.2, -112] },
+    // Health packs: walk over to restore 20 HP
+    { type: 'health', at: [0, 0.9, -16] },
+    { type: 'health', at: [6, 0.9, -44] },
+    { type: 'health', at: [0, 0.9, -78] },
+    { type: 'health', at: [-5, 0.9, -108] },
   ],
 
   killVolumes: [

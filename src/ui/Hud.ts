@@ -2,7 +2,7 @@
  * Hud.ts — arcade HUD and menus as plain DOM. It never touches the 3D render loop;
  * Game pushes values in and receives callbacks out.
  */
-import { Settings, type DifficultyId, type Quality } from '../engine/Settings';
+import { Settings, type DifficultyId, type PrefKey, type Quality } from '../engine/Settings';
 
 function byId<T extends HTMLElement>(id: string): T {
   const el = document.getElementById(id);
@@ -15,6 +15,11 @@ export class Hud {
   private readonly score = byId<HTMLElement>('hud-score');
   private readonly combo = byId<HTMLElement>('hud-combo');
   private readonly shield = byId<HTMLElement>('hud-shield');
+  private readonly hpFill = byId<HTMLElement>('hud-hp-fill');
+  private readonly hpLag = byId<HTMLElement>('hud-hp-lag');
+  private readonly hpText = byId<HTMLElement>('hud-hp-text');
+  private readonly lowHp = byId<HTMLElement>('lowhp');
+  private lastHp = -1;
   private readonly rollFill = byId<HTMLElement>('hud-roll-fill');
   private readonly weaponName = byId<HTMLElement>('hud-weapon-name');
   private readonly weaponBadge = byId<HTMLElement>('hud-weapon-badge');
@@ -48,6 +53,7 @@ export class Hud {
   private readonly fpsEl = byId<HTMLElement>('fps');
   private readonly toggleFps = byId<HTMLInputElement>('toggle-fps');
   private readonly fsButtons = [byId<HTMLElement>('btn-fullscreen'), byId<HTMLElement>('btn-fullscreen-pause')];
+  private settingsOrigin: HTMLElement | null = null;
   private zoneTimer = 0;
   private introTimer = 0;
   private dirTimer = 0;
@@ -75,7 +81,7 @@ export class Hud {
 
     // Clicking the title starts the game, except on the difficulty buttons.
     this.title.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('.diff-btn')) return;
+      if ((e.target as HTMLElement).closest('.diff-btn, .btn')) return;
       this.onTitleClick?.();
     });
     const diffButtons = Array.from(document.querySelectorAll<HTMLElement>('.diff-btn'));
@@ -103,23 +109,65 @@ export class Hud {
     const fsOk = !!document.documentElement.requestFullscreen;
     for (const b of this.fsButtons) b.classList.toggle('hidden', !fsOk);
 
-    const vol = byId<HTMLInputElement>('set-volume');
-    vol.value = String(Settings.volume);
-    vol.addEventListener('input', () => {
-      Settings.volume = Number(vol.value);
+    this.wireSettings();
+  }
+
+  /** Bind every [data-set] control to Settings, plus the special volume/quality ones. */
+  private wireSettings(): void {
+    const panel = byId<HTMLElement>('settings');
+    const controls = Array.from(panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-set]'));
+    const sync = () => {
+      for (const el of controls) {
+        const key = el.dataset.set as PrefKey;
+        const v = Settings.get(key);
+        if (el instanceof HTMLInputElement && el.type === 'checkbox') el.checked = Boolean(v);
+        else el.value = String(v);
+      }
+      volume.value = String(Settings.volume);
+      quality.value = Settings.quality;
+    };
+    const volume = byId<HTMLInputElement>('set-volume');
+    const quality = byId<HTMLSelectElement>('set-quality');
+    for (const el of controls) {
+      const key = el.dataset.set as PrefKey;
+      el.addEventListener('input', () => {
+        const kind = typeof Settings.get(key);
+        const v = el instanceof HTMLInputElement && el.type === 'checkbox'
+          ? el.checked
+          : kind === 'number' ? Number(el.value) : el.value;
+        Settings.set(key, v as never);
+      });
+    }
+    volume.addEventListener('input', () => {
+      Settings.volume = Number(volume.value);
       this.onVolume?.(Settings.volume);
     });
-    const sens = byId<HTMLInputElement>('set-sens');
-    sens.value = String(Settings.sensitivity);
-    sens.addEventListener('input', () => {
-      Settings.sensitivity = Number(sens.value);
-    });
-    const q = byId<HTMLSelectElement>('set-quality');
-    q.value = Settings.quality;
-    q.addEventListener('change', () => {
-      Settings.quality = q.value as Quality;
+    quality.addEventListener('change', () => {
+      Settings.quality = quality.value as Quality;
       this.onQuality?.(Settings.quality);
     });
+    byId<HTMLElement>('btn-settings-reset').addEventListener('click', () => {
+      Settings.reset();
+      sync();
+      this.onVolume?.(Settings.volume);
+      this.onQuality?.(Settings.quality);
+      this.toggleFps.checked = Settings.showFps;
+      this.fpsEl.classList.toggle('hidden', !Settings.showFps);
+    });
+    const open = (from: HTMLElement) => {
+      this.settingsOrigin = from;
+      from.classList.add('hidden');
+      sync();
+      panel.classList.remove('hidden');
+    };
+    byId<HTMLElement>('btn-settings-pause').addEventListener('click', () => open(this.pause));
+    byId<HTMLElement>('btn-settings-title').addEventListener('click', () => open(this.title));
+    byId<HTMLElement>('btn-settings-back').addEventListener('click', () => {
+      panel.classList.add('hidden');
+      this.settingsOrigin?.classList.remove('hidden');
+      this.settingsOrigin = null;
+    });
+    sync();
   }
 
   setFps(fps: number): void {
@@ -146,6 +194,21 @@ export class Hud {
     this.combo.style.setProperty('--combo-fill', `${Math.max(0, Math.min(1, fraction)) * 100}%`);
   }
 
+  /** Health bar: green > 50%, yellow 25-50%, red below with a pulse and screen-edge vignette. */
+  setHealth(cur: number, max: number): void {
+    if (cur === this.lastHp) return;
+    const rising = cur > this.lastHp;
+    this.lastHp = cur;
+    const f = Math.max(0, Math.min(1, cur / max));
+    this.hpFill.style.width = `${f * 100}%`;
+    this.hpFill.className = f > 0.5 ? 'good' : f > 0.25 ? 'mid' : 'low';
+    this.hpText.textContent = `HP ${Math.max(0, Math.ceil(cur))}`;
+    // The white "lag" bar trails behind on damage and snaps up on healing.
+    this.hpLag.style.transition = rising ? 'none' : 'width 0.6s ease-out 0.25s';
+    this.hpLag.style.width = `${f * 100}%`;
+    this.lowHp.classList.toggle('on', f > 0 && f <= 0.25);
+  }
+
   setShield(on: boolean): void {
     this.shield.classList.toggle('on', on);
   }
@@ -160,12 +223,20 @@ export class Hud {
     this.weaponBadge.textContent = badge;
   }
 
+  /** Leaving a menu for play also closes the settings panel. */
+  private closeSettingsPanel(): void {
+    byId<HTMLElement>('settings').classList.add('hidden');
+    this.settingsOrigin = null;
+  }
+
   showTitle(visible: boolean): void {
+    if (!visible) this.closeSettingsPanel();
     this.title.classList.toggle('hidden', !visible);
     if (visible) this.refreshBest();
   }
 
   setPause(visible: boolean): void {
+    if (!visible) this.closeSettingsPanel();
     this.pause.classList.toggle('hidden', !visible);
   }
 
