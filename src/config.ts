@@ -15,6 +15,8 @@ export const GAME = {
   fixedStep: 1 / 60,
   /** Frame delta clamp, so a tab switch never tunnels through geometry. */
   maxFrameDt: 0.1,
+  /** Frame-rate cap. Rendering never exceeds this, even on 120/144 Hz displays. */
+  maxFps: 60,
   startLives: 3,
   /** Seconds between death and respawn at the last checkpoint. */
   respawnDelay: 1.2,

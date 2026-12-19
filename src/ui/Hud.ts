@@ -45,6 +45,8 @@ export class Hud {
   private readonly debugPanel = byId<HTMLElement>('debug-panel');
   private readonly toggleCrt = byId<HTMLInputElement>('toggle-crt');
   private readonly toggleDebug = byId<HTMLInputElement>('toggle-debug');
+  private readonly fpsEl = byId<HTMLElement>('fps');
+  private readonly toggleFps = byId<HTMLInputElement>('toggle-fps');
   private readonly fsButtons = [byId<HTMLElement>('btn-fullscreen'), byId<HTMLElement>('btn-fullscreen-pause')];
   private zoneTimer = 0;
   private introTimer = 0;
@@ -90,6 +92,13 @@ export class Hud {
     }
     syncDiff();
 
+    this.toggleFps.checked = Settings.showFps;
+    this.fpsEl.classList.toggle('hidden', !Settings.showFps);
+    this.toggleFps.addEventListener('change', () => {
+      Settings.showFps = this.toggleFps.checked;
+      this.fpsEl.classList.toggle('hidden', !Settings.showFps);
+    });
+
     for (const b of this.fsButtons) b.addEventListener('click', () => this.onFullscreen?.());
     const fsOk = !!document.documentElement.requestFullscreen;
     for (const b of this.fsButtons) b.classList.toggle('hidden', !fsOk);
@@ -111,6 +120,11 @@ export class Hud {
       Settings.quality = q.value as Quality;
       this.onQuality?.(Settings.quality);
     });
+  }
+
+  setFps(fps: number): void {
+    this.fpsEl.textContent = `${fps} FPS`;
+    this.fpsEl.classList.toggle('warn', fps < 45);
   }
 
   refreshBest(): void {

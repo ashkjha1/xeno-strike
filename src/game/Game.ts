@@ -107,6 +107,7 @@ export class Game implements GameWorld {
   private accumulator = 0;
   private lastFrameMs = 0;
   private fps = 0;
+  private nextFrameMs = 0;
   private fpsFrames = 0;
   private fpsAccum = 0;
   private debugTextTimer = 0;
@@ -162,6 +163,13 @@ export class Game implements GameWorld {
   /* ------------------------------------------------------------------ */
 
   private readonly frame = (nowMs: number): void => {
+    // Frame cap: skip display refreshes until the next 1/maxFps slot is due (1 ms jitter allowance).
+    const interval = 1000 / GAME.maxFps;
+    if (nowMs < this.nextFrameMs - 1) {
+      requestAnimationFrame(this.frame);
+      return;
+    }
+    this.nextFrameMs = nowMs - this.nextFrameMs > interval * 3 ? nowMs + interval : this.nextFrameMs + interval;
     const realDt = Math.min(GAME.maxFrameDt, Math.max(0, (nowMs - this.lastFrameMs) / 1000));
     this.lastFrameMs = nowMs;
 
@@ -169,6 +177,7 @@ export class Game implements GameWorld {
     this.fpsFrames++;
     if (this.fpsAccum >= 0.5) {
       this.fps = Math.round(this.fpsFrames / this.fpsAccum);
+      this.hud.setFps(this.fps);
       this.fpsFrames = 0;
       this.fpsAccum = 0;
     }
@@ -840,6 +849,7 @@ export class Game implements GameWorld {
     this.input.onKeyDown = () => this.sfx.unlock();
     if (this.input.touchMode) {
       this.touch = new TouchControls(this.input, () => this.sfx.unlock());
+      document.body.classList.add('touch-mode');
     }
   }
 

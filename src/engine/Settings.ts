@@ -9,6 +9,7 @@ interface Stored {
   volume: number;
   sensitivity: number;
   difficulty: DifficultyId;
+  showFps: boolean;
   best: Record<string, number>;
 }
 
@@ -20,6 +21,7 @@ const defaults: Stored = {
   volume: 1,
   sensitivity: 1,
   difficulty: 'normal',
+  showFps: true,
   best: {},
 };
 
@@ -52,6 +54,8 @@ export const Settings = {
   set sensitivity(v: number) { data.sensitivity = v; save(); },
   get difficulty(): DifficultyId { return data.difficulty; },
   set difficulty(v: DifficultyId) { data.difficulty = v; save(); },
+  get showFps(): boolean { return data.showFps; },
+  set showFps(v: boolean) { data.showFps = v; save(); },
   best(d: DifficultyId): number { return data.best[d] ?? 0; },
   submitScore(d: DifficultyId, score: number): boolean {
     if (score <= (data.best[d] ?? 0)) return false;

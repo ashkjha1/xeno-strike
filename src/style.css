@@ -718,3 +718,23 @@ body {
 .slider input[type='range'] { width: 150px; }
 .slider select { font: inherit; background: #111; color: var(--hud-ink); border: 2px solid rgba(255, 255, 255, 0.4); padding: 2px 6px; }
 #pause { overflow-y: auto; }
+
+#fps {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: #9dff9d;
+  opacity: 0.85;
+}
+#fps.warn { color: #ff8a5c; }
+
+/* Touch layout: keep the fullscreen button clear of the pause button. */
+.touch-mode .fs-btn {
+  position: fixed;
+  top: 13vh;
+  right: calc(2vh + 7vh + 10px);
+  pointer-events: auto;
+}
+.touch-mode #fps { bottom: auto; top: 74px; left: 18px; }
