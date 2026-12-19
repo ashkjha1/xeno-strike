@@ -25,6 +25,10 @@ export class Player3D extends Entity3D {
   private iFrameTimer = 0;
   private somersaultTimer = 0;
   private invulnTimer = 0;
+  private coyoteTimer = 0;
+  private jumpBufferTimer = 0;
+  /** A shield pickup absorbs the next hit. */
+  shield = false;
   private blinkTime = 0;
   private crouched = false;
   private height: number = PLAYER.standHeight;
@@ -60,6 +64,15 @@ export class Player3D extends Entity3D {
   /** i-frames, roll, or post-respawn blink: the player cannot take damage right now. */
   get invulnerable(): boolean {
     return this.iFrameTimer > 0 || this.rollTimer > 0 || this.invulnTimer > 0;
+  }
+
+  /** 0..1 roll readiness for the HUD. */
+  get rollCharge(): number {
+    return this.rollTimer > 0 ? 0 : 1 - Math.max(0, Math.min(1, this.rollCooldownTimer / PLAYER.rollCooldown));
+  }
+
+  grantInvulnerability(seconds: number): void {
+    this.invulnTimer = Math.max(this.invulnTimer, seconds);
   }
 
   get horizontalSpeed(): number {
@@ -107,6 +120,9 @@ export class Player3D extends Entity3D {
     this.somersaultTimer = 0;
     this.fireCooldown = 0;
     this.invulnTimer = invulnSeconds;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.shield = false;
     this.alive = true;
     this.setWeapon(PLAYER.defaultWeapon);
     this.group.position.copy(pos);
@@ -177,9 +193,13 @@ export class Player3D extends Entity3D {
     }
 
     // --- Jump (variable height + somersault) ---
-    if (input.wasPressed(CONTROLS.jump) && this.body.grounded) {
+    this.coyoteTimer = this.body.grounded ? PLAYER.coyoteTime : this.coyoteTimer - dt;
+    this.jumpBufferTimer = input.wasPressed(CONTROLS.jump) ? PLAYER.jumpBuffer : this.jumpBufferTimer - dt;
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       v.y = PLAYER.jumpVelocity;
       this.somersaultTimer = PLAYER.somersaultDuration;
+      this.jumpBufferTimer = 0;
+      this.coyoteTimer = 0;
       world.sfx.play('jump');
     }
     if (input.wasReleased(CONTROLS.jump) && v.y > 0) {

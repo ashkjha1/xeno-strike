@@ -4,6 +4,7 @@
  * as browsers require.
  */
 import { AUDIO } from '../config';
+import { Settings } from '../engine/Settings';
 
 export type SfxName =
   | 'shotRifle'
@@ -34,11 +35,15 @@ export class Sfx {
       if (!Ctor) return;
       this.ctx = new Ctor();
       this.master = this.ctx.createGain();
-      this.master.gain.value = AUDIO.masterVolume;
+      this.master.gain.value = AUDIO.masterVolume * Settings.volume;
       this.master.connect(this.ctx.destination);
       this.noise = this.makeNoise(this.ctx, 1.0);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+  }
+
+  setVolume(v: number): void {
+    if (this.master) this.master.gain.value = AUDIO.masterVolume * v;
   }
 
   private makeNoise(ctx: AudioContext, seconds: number): AudioBuffer {

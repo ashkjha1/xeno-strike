@@ -12,8 +12,12 @@ export type DamageResult = 'killed' | 'hurt' | 'blocked';
 export abstract class Enemy3D extends Entity3D {
   abstract readonly score: number;
   protected hp = 1;
+  /** Optional capsule dropped on death. */
+  /** Boss flag: bigger explosion, health bar, ends the stage when killed. */
+  isBoss = false;
+  dropKind: 'shield' | 'life' | null = null;
   /** Per-instance materials that flash white when hit. */
-  protected flashMaterials: THREE.MeshPhongMaterial[] = [];
+  protected flashMaterials: THREE.MeshStandardMaterial[] = [];
   private flashTimer = 0;
 
   /** Advance one fixed step. */

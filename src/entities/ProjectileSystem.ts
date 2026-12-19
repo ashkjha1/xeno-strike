@@ -33,7 +33,7 @@ export interface ProjectileHost {
   onSolidImpact(point: THREE.Vector3, normal: THREE.Vector3, owner: ProjectileOwner): void;
   onEnemyImpact(enemy: Enemy3D, point: THREE.Vector3, damage: number): void;
   onPowerUpImpact(powerUp: PowerUp3D, point: THREE.Vector3): void;
-  onPlayerImpact(point: THREE.Vector3, damage: number): void;
+  onPlayerImpact(point: THREE.Vector3, damage: number, from: THREE.Vector3): void;
 }
 
 const MAX_PROJECTILES = 200;
@@ -114,7 +114,11 @@ export class ProjectileSystem {
     };
   }
 
+  /** Multiplier applied to every enemy projectile's speed (difficulty). */
+  enemySpeedScale = 1;
+
   spawn(spec: ProjectileSpec): void {
+    if (spec.owner === 'enemy') spec = { ...spec, speed: spec.speed * this.enemySpeedScale };
     const p = new Projectile(spec, this.shared);
     this.projectiles.push(p);
     this.group.add(p.mesh);
@@ -206,7 +210,7 @@ export class ProjectileSystem {
             } else if (bestKind === 'powerup' && bestPowerUp) {
               host.onPowerUpImpact(bestPowerUp, this.hitPoint);
             } else if (bestKind === 'player') {
-              host.onPlayerImpact(this.hitPoint, p.damage);
+              host.onPlayerImpact(this.hitPoint, p.damage, p.prev);
             }
           }
         }

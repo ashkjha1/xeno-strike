@@ -31,7 +31,7 @@ export type PropDef =
   | { type: 'canopy'; at: Vec3; scale?: number };
 
 export interface EnemySpawnDef {
-  type: 'runner' | 'turret' | 'sniper' | 'boss';
+  type: 'runner' | 'turret' | 'sniper' | 'boss' | 'drone' | 'gunship' | 'skyboss';
   /** Feet position for runners, base position for turrets. */
   at: Vec3;
   /** Turret facing in radians (0 = +Z). */
@@ -40,7 +40,7 @@ export interface EnemySpawnDef {
 
 /** A floating power-up capsule. Shoot it to unlock the weapon. */
 export interface PowerUpDef {
-  type: 'machine' | 'spread' | 'laser';
+  type: 'machine' | 'spread' | 'laser' | 'shield' | 'life';
   /** Centre of the capsule's hover point. */
   at: Vec3;
 }
@@ -67,6 +67,11 @@ export interface ZoneDef {
 export interface LevelDef {
   id: string;
   name: string;
+  /** Title card shown when the stage begins. */
+  intro: { title: string; sub: string };
+  /** Z where the stage ends (the boss arena); drives the progress strip. */
+  endZ: number;
+  bossLabel: string;
   spawn: Vec3;
   killPlaneY: number;
   zones: ZoneDef[];

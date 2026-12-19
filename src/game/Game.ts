@@ -7,17 +7,21 @@
  */
 import * as THREE from 'three';
 import { Sfx } from '../audio/Sfx';
-import { AIM_ASSIST, BOSS, CAMERA, CONTROLS, DEBUG, GAME, MOUSE, RUNNER, SNIPER, TURRET, WEAPONS, type WeaponId } from '../config';
+import { AIM_ASSIST, BOSS, SKY_BOSS, CAMERA, CONTROLS, DEBUG, DIFFICULTY, FEEL, GAME, MOUSE, RUNNER, SNIPER, TURRET, WEAPONS, type DifficultyDef, type WeaponId } from '../config';
 import { AimSolver } from '../engine/AimSolver';
 import { CameraRig } from '../engine/CameraRig';
 import { type Collider, raycastSolids, rayBox } from '../engine/Collision';
 import { DebugRenderer3D } from '../engine/DebugRenderer3D';
 import { Input } from '../engine/Input';
 import { Renderer3D } from '../engine/Renderer';
+import { Settings } from '../engine/Settings';
 import type { Enemy3D } from '../entities/Enemy3D';
 import type { GameWorld } from '../entities/GameWorld';
 import { BeamSystem } from '../entities/BeamSystem';
 import { BossCore } from '../entities/BossCore';
+import { DroneEnemy } from '../entities/DroneEnemy';
+import { GunshipEnemy } from '../entities/GunshipEnemy';
+import { SkyBossEnemy } from '../entities/SkyBossEnemy';
 import { ParticleSystem3D } from '../entities/ParticleSystem3D';
 import { Player3D } from '../entities/Player3D';
 import { PowerUp3D, type PowerUpKind } from '../entities/PowerUp3D';
@@ -26,7 +30,7 @@ import { RunnerEnemy } from '../entities/RunnerEnemy';
 import { SniperEnemy } from '../entities/SniperEnemy';
 import { TurretEnemy } from '../entities/TurretEnemy';
 import { buildLevel, type LevelRuntime } from '../levels/LevelBuilder';
-import { level1 } from '../levels/level1';
+import { LEVELS } from '../levels';
 import type { EnemySpawnDef, LevelDef, Vec3 } from '../levels/types';
 import { CrtOverlay } from '../ui/CrtOverlay';
 import { Hud } from '../ui/Hud';
@@ -39,10 +43,27 @@ const DEG = Math.PI / 180;
 const UP = new THREE.Vector3(0, 1, 0);
 const NO_COLLIDERS: Collider[] = [];
 
+/** Mark opaque meshes as shadow casters/receivers. */
+export function enableShadows(obj: THREE.Object3D): void {
+  obj.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const mat = m.material as THREE.Material;
+    if (mat.transparent || mat.blending === THREE.AdditiveBlending) return;
+    m.castShadow = true;
+    m.receiveShadow = true;
+  });
+}
+
 export class Game implements GameWorld {
   readonly player = new Player3D();
   readonly sfx = new Sfx();
+  diff: DifficultyDef = DIFFICULTY[Settings.difficulty];
   readonly fx: ParticleSystem3D;
+  /** Z where the current stage ends. */
+  get stageEndZ(): number {
+    return this.levelDef.endZ;
+  }
   readonly projectiles: ProjectileSystem;
   private readonly beams: BeamSystem;
 
@@ -54,21 +75,27 @@ export class Game implements GameWorld {
   private readonly crt = new CrtOverlay();
   private readonly debug = new DebugRenderer3D();
   private readonly aim = new AimSolver();
-  private readonly ambient: THREE.AmbientLight;
+  private readonly ambient: THREE.HemisphereLight;
   private readonly sun: THREE.DirectionalLight;
 
   private level!: LevelRuntime;
-  private levelDef: LevelDef = level1;
+  private stageIndex = 0;
+  private levelDef: LevelDef = LEVELS[0];
+  private stageStartScore = 0;
+  private nextExtraLife: number = FEEL.extraLifeEvery;
+  private combo = 0;
+  private comboTimer = 0;
+  private hitStop = 0;
   private enemies: Enemy3D[] = [];
   private powerUps: PowerUp3D[] = [];
   /** The live defense core, or null before it spawns and after it is destroyed. */
-  private boss: BossCore | null = null;
+  private boss: (Enemy3D & { hpFraction: number }) | null = null;
   /** Counts down after the core dies, so its explosion plays before the results screen. */
   private clearTimer = -1;
   /** On-screen controls, created only on touch devices. */
   private touch: TouchControls | null = null;
   private state: GameState = 'title';
-  private lives: number = GAME.startLives;
+  private lives: number = DIFFICULTY[Settings.difficulty].lives;
   private score = 0;
   private godMode: boolean = GAME.startGodMode;
   private debugOn: boolean = DEBUG.startEnabled;
@@ -84,6 +111,7 @@ export class Game implements GameWorld {
   private fpsAccum = 0;
   private debugTextTimer = 0;
 
+  private readonly sunOffset = new THREE.Vector3(-30, 60, 20);
   private readonly tmpV = new THREE.Vector3();
   private readonly tmpMuzzle = new THREE.Vector3();
   private readonly tmpDir = new THREE.Vector3();
@@ -93,16 +121,19 @@ export class Game implements GameWorld {
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
-    this.gfx = new Renderer3D(canvas);
+    this.gfx = new Renderer3D(canvas, Settings.quality);
     this.rig = new CameraRig(this.gfx.camera);
     this.input = new Input(canvas);
     this.fx = new ParticleSystem3D(this.gfx.scene);
     this.projectiles = new ProjectileSystem(this.gfx.scene);
+    this.projectiles.enemySpeedScale = this.diff.shotSpeed;
     this.beams = new BeamSystem(this.gfx.scene);
 
-    this.ambient = new THREE.AmbientLight(0xffffff, 1);
+    this.ambient = new THREE.HemisphereLight(0xffffff, 0x444444, 1);
     this.sun = new THREE.DirectionalLight(0xffffff, 1);
-    this.gfx.scene.add(this.ambient, this.sun, this.debug.group, this.player.group);
+    this.gfx.setSun(this.sun);
+    this.gfx.scene.add(this.ambient, this.sun, this.sun.target, this.debug.group, this.player.group);
+    enableShadows(this.player.group);
 
     this.wireInput();
     this.wireHud();
@@ -142,7 +173,12 @@ export class Game implements GameWorld {
       this.fpsAccum = 0;
     }
 
-    this.accumulator += realDt;
+    let simDt = realDt;
+    if (this.hitStop > 0) {
+      this.hitStop -= realDt;
+      simDt = realDt * FEEL.hitStopScale;
+    }
+    this.accumulator += simDt;
     let steps = 0;
     while (this.accumulator >= GAME.fixedStep && steps < 8) {
       this.step(GAME.fixedStep);
@@ -152,7 +188,8 @@ export class Game implements GameWorld {
     if (steps === 8) this.accumulator = 0;
 
     this.updateView(realDt);
-    this.gfx.render();
+    this.followSun();
+    this.gfx.render(realDt);
     requestAnimationFrame(this.frame);
   };
 
@@ -163,6 +200,7 @@ export class Game implements GameWorld {
 
     this.touch?.setVisible(this.state === 'playing');
     if (inp.wasPressed(CONTROLS.crt)) this.toggleCrt();
+    if (inp.wasPressed(CONTROLS.fullscreen)) this.toggleFullscreen();
     if (inp.wasPressed(CONTROLS.debug)) this.toggleDebug();
 
     if (inp.wasPressed(CONTROLS.pause)) {
@@ -170,7 +208,7 @@ export class Game implements GameWorld {
       else if (this.state === 'paused') this.resume();
     }
     if ((this.state === 'gameover' || this.state === 'cleared') && inp.wasPressed(CONTROLS.restart)) {
-      this.restartLevel();
+      this.onRestartKey();
     }
 
     if (this.state === 'playing') {
@@ -190,6 +228,13 @@ export class Game implements GameWorld {
       this.clearTimer -= dt;
       if (this.clearTimer < 0) this.showStageClear();
     }
+    if (this.combo > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) this.combo = 0;
+      this.refreshCombo();
+    }
+    this.hud.setRoll(this.player.rollCharge);
+    this.hud.setProgress(this.stageProgress());
     const m = this.input.consumeMouse();
     this.rig.look(m.dx, m.dy);
 
@@ -278,13 +323,45 @@ export class Game implements GameWorld {
       this.spawnBoss(at);
       return;
     }
-    const enemy: Enemy3D = spec.type === 'runner'
-      ? new RunnerEnemy(at)
-      : spec.type === 'turret'
-        ? new TurretEnemy(at, spec.yaw ?? 0)
-        : new SniperEnemy(at, spec.yaw ?? 0);
+    if (spec.type === 'skyboss') {
+      this.spawnSkyBoss(at);
+      return;
+    }
+    this.addEnemy(this.makeEnemy(spec.type, at, spec.yaw ?? 0));
+  }
+
+  private makeEnemy(type: EnemySpawnDef['type'], at: THREE.Vector3, yaw = 0): Enemy3D {
+    switch (type) {
+      case 'runner': return new RunnerEnemy(at);
+      case 'turret': return new TurretEnemy(at, yaw);
+      case 'sniper': return new SniperEnemy(at, yaw);
+      case 'drone': return new DroneEnemy(at);
+      case 'gunship': return new GunshipEnemy(at);
+      default: throw new Error(`Unsupported enemy type ${type}`);
+    }
+  }
+
+  private addEnemy(enemy: Enemy3D): void {
     this.enemies.push(enemy);
+    enableShadows(enemy.group);
     this.gfx.scene.add(enemy.group);
+  }
+
+  /** GameWorld: spawn a flyer (the carrier launches drones through this). */
+  spawnFlyer(type: 'drone' | 'gunship', at: { x: number; y: number; z: number }): Enemy3D {
+    const enemy = this.makeEnemy(type, new THREE.Vector3(at.x, at.y, at.z));
+    this.addEnemy(enemy);
+    return enemy;
+  }
+
+  /** The Sky Carrier plus its two hardpoint turrets. */
+  private spawnSkyBoss(core: THREE.Vector3): void {
+    const guards = SKY_BOSS.guardOffsets.map(([x, y, z]) => new TurretEnemy(core.clone().add(new THREE.Vector3(x, y, z)), 0));
+    const boss = new SkyBossEnemy(core, guards);
+    this.boss = boss;
+    for (const e of [...guards, boss]) this.addEnemy(e);
+    this.hud.setBossBar(1, this.levelDef.bossLabel);
+    this.hud.showZone(this.levelDef.bossLabel, GAME.zoneBannerSeconds);
   }
 
   /** The defense core plus its two guard turrets, spawned together. */
@@ -295,12 +372,9 @@ export class Game implements GameWorld {
     });
     const boss = new BossCore(core, guards);
     this.boss = boss;
-    for (const e of [...guards, boss]) {
-      this.enemies.push(e);
-      this.gfx.scene.add(e.group);
-    }
-    this.hud.setBossBar(1);
-    this.hud.showZone('DEFENSE CORE', GAME.zoneBannerSeconds);
+    for (const e of [...guards, boss]) this.addEnemy(e);
+    this.hud.setBossBar(1, this.levelDef.bossLabel);
+    this.hud.showZone(this.levelDef.bossLabel, GAME.zoneBannerSeconds);
   }
 
   private updateZone(): void {
@@ -318,10 +392,20 @@ export class Game implements GameWorld {
     this.gfx.setFog(t.fogColor, t.fogDensity);
     this.gfx.setBackground(t.background);
     this.ambient.color.setHex(t.ambient.color);
+    this.ambient.groundColor.setHex(t.hemiGround);
     this.ambient.intensity = t.ambient.intensity;
     this.sun.color.setHex(t.sun.color);
     this.sun.intensity = t.sun.intensity;
-    this.sun.position.set(t.sun.position[0], t.sun.position[1], t.sun.position[2]);
+    this.sunOffset.set(t.sun.position[0], t.sun.position[1], t.sun.position[2]).normalize().multiplyScalar(80);
+    this.gfx.setSky(t.skyTop, t.skyHorizon, t.sun.color, t.sun.position);
+  }
+
+  /** Keep the shadow-casting sun centred on the player so shadows stay sharp. */
+  private followSun(): void {
+    const p = this.player.body.position;
+    this.sun.target.position.copy(p);
+    this.sun.position.copy(p).add(this.sunOffset);
+    this.sun.target.updateMatrixWorld();
   }
 
   /** GameWorld: may the player take damage right now? */
@@ -339,11 +423,25 @@ export class Game implements GameWorld {
     this.rig.addTrauma(amount);
   }
 
-  private killPlayer(cause: string, environmental = false): void {
+  private killPlayer(cause: string, environmental = false, from?: THREE.Vector3): void {
     const hurtable = environmental
       ? this.player.alive && !this.godMode && this.respawnTimer < 0
       : this.playerHurtable();
     if (!hurtable) return;
+    if (this.player.shield && !environmental) {
+      this.player.shield = false;
+      this.hud.setShield(false);
+      this.player.grantInvulnerability(FEEL.shieldInvuln);
+      this.fx.explosion(this.player.centre(this.tmpV), 0.5);
+      this.hud.flashDamage();
+      this.rig.addTrauma(CAMERA.shakeHurt * 0.6);
+      this.sfx.play('pickup');
+      if (from) this.showDamageDirection(from);
+      return;
+    }
+    if (from) this.showDamageDirection(from);
+    this.combo = 0;
+    this.hud.setCombo(1, 0);
     this.lastDeath = cause;
     this.player.kill();
     this.lives -= 1;
@@ -355,6 +453,7 @@ export class Game implements GameWorld {
 
     if (this.lives <= 0) {
       this.state = 'gameover';
+      Settings.submitScore(Settings.difficulty, this.score);
       this.input.exitLock();
       this.hud.setGameOver(true, this.score);
       this.sfx.play('gameOver');
@@ -363,10 +462,21 @@ export class Game implements GameWorld {
     }
   }
 
+  /** Point the red edge arc toward where a shot came from, relative to the camera. */
+  private showDamageDirection(from: THREE.Vector3): void {
+    const p = this.player.body.position;
+    const dx = from.x - p.x;
+    const dz = from.z - p.z;
+    const worldAngle = Math.atan2(dx, -dz);
+    const camAngle = Math.atan2(-Math.sin(this.rig.yaw), -Math.cos(this.rig.yaw));
+    this.hud.showDamageDirection(worldAngle - camAngle);
+  }
+
   private respawn(): void {
     this.player.respawnAt(this.checkpoint, GAME.respawnInvulnerability);
     this.rig.snapTo(this.player.body.position, false);
     this.projectiles.clear();
+    this.hud.setShield(false);
     this.setWeaponHud();
   }
 
@@ -384,7 +494,12 @@ export class Game implements GameWorld {
     this.fx.clear();
 
     this.levelDef = def;
+    this.hud.setProgressMarks(
+      def.triggers.filter((t) => t.checkpoint).map((t) => (def.spawn[2] - (t.checkpoint as Vec3)[2]) / (def.spawn[2] - def.endZ)),
+    );
+    this.hud.showStageIntro(def.intro.title, def.intro.sub);
     this.level = buildLevel(def, this.gfx.scene);
+    enableShadows(this.level.root);
     this.checkpoint.set(def.spawn[0], def.spawn[1], def.spawn[2]);
     this.respawnTimer = -1;
     for (const s of this.level.staticEnemies) this.spawnEnemy(s);
@@ -400,14 +515,48 @@ export class Game implements GameWorld {
     this.rig.snapTo(this.player.body.position, false);
   }
 
-  private restartLevel(): void {
-    this.lives = GAME.startLives;
-    this.score = 0;
+  /** Enter / the results button: continue to the next stage, or start over after the last. */
+  private onRestartKey(): void {
+    if (this.state === 'cleared' && this.stageIndex < LEVELS.length - 1) this.nextStage();
+    else if (this.state === 'cleared') this.restartLevel(true);
+    else this.restartLevel(false);
+  }
+
+  private setDifficulty(d: keyof typeof DIFFICULTY): void {
+    this.diff = DIFFICULTY[d];
+    this.projectiles.enemySpeedScale = this.diff.shotSpeed;
+    if (this.state === 'title') {
+      this.lives = this.diff.lives;
+      this.hud.setLives(this.lives);
+    }
+  }
+
+  /** Load the following stage, keep score and lives, and drop into the pause card to resume. */
+  private nextStage(): void {
+    this.stageIndex += 1;
+    this.stageStartScore = this.score;
+    this.hud.setStageClear(false);
+    this.loadLevel(LEVELS[this.stageIndex]);
+    this.state = 'paused';
+    this.hud.setPause(true);
+    this.input.exitLock();
+  }
+
+  private restartLevel(full = false): void {
+    this.lives = this.diff.lives;
+    if (full) {
+      this.stageIndex = 0;
+      this.stageStartScore = 0;
+    }
+    this.score = this.stageStartScore;
+    this.nextExtraLife = (Math.floor(this.score / FEEL.extraLifeEvery) + 1) * FEEL.extraLifeEvery;
+    this.combo = 0;
+    this.hud.setCombo(1, 0);
     this.hud.setLives(this.lives);
     this.hud.setScore(this.score);
     this.hud.setGameOver(false);
     this.hud.setStageClear(false);
-    this.loadLevel(this.levelDef);
+    this.loadLevel(LEVELS[this.stageIndex]);
     this.setWeaponHud();
     this.state = 'title';
     this.hud.setPause(false);
@@ -483,14 +632,26 @@ export class Game implements GameWorld {
     this.sfx.play('shotSpread');
   }
 
-  /** Player bullet hit a power-up capsule: unlock its weapon. */
+  /** Player bullet hit a power-up capsule: unlock its weapon or apply its pickup. */
   private collectPowerUp(kind: PowerUpKind, point: THREE.Vector3, capsule: PowerUp3D): void {
     capsule.collect();
-    this.setWeapon(kind);
     this.fx.explosion(point, 0.4);
     this.sfx.play('pickup');
+    let label: string;
+    if (kind === 'shield') {
+      this.player.shield = true;
+      this.hud.setShield(true);
+      label = 'SHIELD';
+    } else if (kind === 'life') {
+      this.lives += 1;
+      this.hud.setLives(this.lives);
+      label = '1UP';
+    } else {
+      this.setWeapon(kind);
+      label = WEAPONS[kind].label;
+    }
     const s = this.worldToScreen(point);
-    if (s) this.hud.popup(WEAPONS[kind].label, s.x, s.y);
+    if (s) this.hud.popup(label, s.x, s.y);
   }
 
   private projectileHost(): ProjectileHost {
@@ -505,12 +666,13 @@ export class Game implements GameWorld {
         if (owner === 'player') this.sfx.play('impactMetal');
       },
       onEnemyImpact: (enemy, point, damage) => this.onEnemyHit(enemy, point, damage),
-      onPlayerImpact: () => this.killPlayer('bullet'),
+      onPlayerImpact: (_p, _d, from) => this.killPlayer('bullet', false, from),
     };
   }
 
   private onEnemyHit(enemy: Enemy3D, point: THREE.Vector3, damage: number): void {
     const result = enemy.takeDamage(damage, point);
+    if (result !== 'blocked') this.hud.showHitMarker(result === 'killed');
     if (result === 'killed') {
       this.killEnemy(enemy);
     } else if (result === 'blocked') {
@@ -523,21 +685,70 @@ export class Game implements GameWorld {
   }
 
   private killEnemy(enemy: Enemy3D): void {
-    this.score += enemy.score;
-    this.hud.setScore(this.score);
+    this.combo += 1;
+    this.comboTimer = FEEL.comboWindow;
+    const mult = this.comboMultiplier();
+    const points = enemy.score * mult;
+    this.addScore(points);
+    this.refreshCombo();
     const centre = enemy.hitbox.getCenter(this.tmpV);
-    const big = enemy instanceof BossCore;
+    const big = enemy.isBoss;
     this.fx.explosion(centre, big ? 2.5 : enemy instanceof TurretEnemy ? 1.5 : 1);
     this.sfx.play('explode');
     this.rig.addTrauma(big ? CAMERA.shakeExplosion * 2 : CAMERA.shakeExplosion);
     const s = this.worldToScreen(centre);
-    if (s) this.hud.popup(`+${enemy.score}`, s.x, s.y);
+    if (s) this.hud.popup(mult > 1 ? `+${points} x${mult}` : `+${points}`, s.x, s.y);
+    this.hitStop = Math.max(this.hitStop, big ? FEEL.hitStopBoss : FEEL.hitStopKill);
+    this.maybeDrop(enemy, centre);
 
     if (enemy === this.boss) {
       this.boss = null;
       this.hud.setBossBar(null);
-      this.clearTimer = BOSS.clearDelay;
+      this.clearTimer = enemy instanceof SkyBossEnemy ? SKY_BOSS.clearDelay : BOSS.clearDelay;
     }
+  }
+
+  private comboMultiplier(): number {
+    return Math.min(FEEL.comboMax, 1 + Math.floor(this.combo / FEEL.comboStep));
+  }
+
+  private refreshCombo(): void {
+    this.hud.setCombo(this.combo > 0 ? this.comboMultiplier() : 1, this.comboTimer / FEEL.comboWindow);
+  }
+
+  private addScore(points: number): void {
+    this.score += points;
+    this.hud.setScore(this.score);
+    while (this.score >= this.nextExtraLife) {
+      this.nextExtraLife += FEEL.extraLifeEvery;
+      this.lives += 1;
+      this.hud.setLives(this.lives);
+      this.sfx.play('pickup');
+      this.hud.showZone('EXTRA LIFE', 1.6);
+    }
+  }
+
+  /** Enemies sometimes drop a shootable shield capsule. */
+  private maybeDrop(enemy: Enemy3D, centre: THREE.Vector3): void {
+    let kind: PowerUpKind | null = null;
+    if (enemy.dropKind) kind = enemy.dropKind;
+    else if (enemy instanceof RunnerEnemy && Math.random() < FEEL.runnerDropChance) kind = 'shield';
+    if (!kind) return;
+    const at = new THREE.Vector3(centre.x, Math.max(centre.y, 1.6), centre.z);
+    this.spawnPowerUp(kind, at);
+  }
+
+  private spawnPowerUp(kind: PowerUpKind, at: THREE.Vector3): void {
+    const capsule = new PowerUp3D(kind, at);
+    this.powerUps.push(capsule);
+    this.gfx.scene.add(capsule.group);
+  }
+
+  /** 0..1 progress along the stage, for the HUD strip. */
+  private stageProgress(): number {
+    const start = this.levelDef.spawn[2];
+    const end = this.levelDef.endZ;
+    return (start - this.player.body.position.z) / (start - end);
   }
 
   /** Stop the action and show the results screen. */
@@ -545,7 +756,14 @@ export class Game implements GameWorld {
     this.clearTimer = -1;
     this.state = 'cleared';
     this.input.exitLock();
-    this.hud.setStageClear(true, this.score);
+    const final = this.stageIndex >= LEVELS.length - 1;
+    const newBest = final ? Settings.submitScore(Settings.difficulty, this.score) : false;
+    this.hud.setStageClear(true, this.score, {
+      title: final ? 'MISSION COMPLETE' : `STAGE ${this.stageIndex + 1} CLEAR`,
+      button: final ? 'PLAY AGAIN (ENTER)' : 'NEXT STAGE (ENTER)',
+      best: Settings.best(Settings.difficulty),
+      newBest,
+    });
     this.sfx.play('checkpoint');
   }
 
@@ -580,6 +798,11 @@ export class Game implements GameWorld {
   private setWeaponHud(): void {
     const w = WEAPONS[this.player.weapon];
     this.hud.setWeapon(w.label, w.badge);
+  }
+
+  private toggleFullscreen(): void {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   }
 
   private toggleCrt(): void {
@@ -623,7 +846,12 @@ export class Game implements GameWorld {
   private wireHud(): void {
     this.hud.onResume = () => this.resume();
     this.hud.onTitleClick = () => this.resume();
-    this.hud.onRestart = () => this.restartLevel();
+    this.hud.onRestart = () => this.restartLevel(false);
+    this.hud.onClearButton = () => this.onRestartKey();
+    this.hud.onDifficulty = (d) => this.setDifficulty(d);
+    this.hud.onFullscreen = () => this.toggleFullscreen();
+    this.hud.onQuality = (q) => this.gfx.setQuality(q);
+    this.hud.onVolume = (v) => this.sfx.setVolume(v);
     this.hud.onCrtToggle = () => this.toggleCrt();
     this.hud.onDebugToggle = () => this.toggleDebug();
   }

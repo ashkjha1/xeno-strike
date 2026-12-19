@@ -21,7 +21,7 @@ export function uniqueBoxMesh(w: number, h: number, d: number, key: MaterialKey,
 }
 
 /** Returns a per-instance material for the given recipe (mutable). */
-export function uniqueMaterial(key: MaterialKey): THREE.MeshPhongMaterial {
+export function uniqueMaterial(key: MaterialKey): THREE.MeshStandardMaterial {
   const mat = createMaterial(key);
   mat.userData.unique = true;
   return mat;

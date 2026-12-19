@@ -19,12 +19,16 @@
           <div class="hud-block">
             <div class="label">LIVES</div>
             <div id="hud-lives" class="value">◆◆◆</div>
+            <div id="hud-shield" class="shield-tag">SHIELD</div>
+            <div class="roll-bar"><div id="hud-roll-fill"></div></div>
           </div>
           <div class="hud-block">
             <div class="label">SCORE</div>
             <div id="hud-score" class="value">000000</div>
+            <div id="hud-combo" class="combo">COMBO x1</div>
           </div>
           <div class="hud-block right">
+            <button id="btn-fullscreen" class="fs-btn" type="button" title="Fullscreen (F)">⛶</button>
             <div class="label">WEAPON</div>
             <div class="weapon">
               <span id="hud-weapon-badge" class="badge">R</span>
@@ -33,12 +37,15 @@
           </div>
         </div>
 
+        <div id="progress"><div class="track"></div><div id="progress-player"></div></div>
         <div id="zone-banner"></div>
+        <div id="stage-intro"><div id="stage-intro-title"></div><div id="stage-intro-sub"></div></div>
         <div id="boss-bar" class="hidden">
-          <div class="boss-label">DEFENSE CORE</div>
+          <div id="boss-label" class="boss-label">DEFENSE CORE</div>
           <div class="boss-track"><div id="boss-fill"></div></div>
         </div>
         <div id="damage-flash"></div>
+        <div id="dmg-dir"></div>
 
         <div id="crosshair">
           <span class="tick t"></span>
@@ -46,6 +53,7 @@
           <span class="tick l"></span>
           <span class="tick r"></span>
           <span class="dot"></span>
+          <span id="hitmarker"><i></i><i></i><i></i><i></i></span>
         </div>
         <div id="lock-bracket"></div>
         <div id="popups"></div>
@@ -57,11 +65,17 @@
       <div id="title" class="overlay">
         <h1 class="logo">XENO STRIKE</h1>
         <p class="tagline">RUN &amp; GUN</p>
+        <div class="diff">
+          <button class="diff-btn" data-diff="easy" type="button">EASY</button>
+          <button class="diff-btn" data-diff="normal" type="button">NORMAL</button>
+          <button class="diff-btn" data-diff="hard" type="button">HARD</button>
+        </div>
+        <p class="best">BEST <span id="best-score">000000</span></p>
         <p class="cta">CLICK TO START</p>
         <div class="help">
           <div>MOUSE aim · LMB fire (hold) · WASD move</div>
           <div>SPACE jump · SHIFT / RMB roll · C / CTRL crouch</div>
-          <div>V CRT · P / ESC pause · ` debug</div>
+          <div>F fullscreen · V CRT · P / ESC pause · ` debug</div>
         </div>
       </div>
 
@@ -69,6 +83,12 @@
         <h2>PAUSED</h2>
         <button id="btn-resume" class="btn">RESUME</button>
         <button id="btn-restart-pause" class="btn">RESTART LEVEL</button>
+        <label class="slider">VOLUME <input id="set-volume" type="range" min="0" max="1" step="0.05" /></label>
+        <label class="slider">SENSITIVITY <input id="set-sens" type="range" min="0.4" max="2.5" step="0.05" /></label>
+        <label class="slider">GRAPHICS
+          <select id="set-quality"><option value="high">HIGH</option><option value="low">LOW</option></select>
+        </label>
+        <button id="btn-fullscreen-pause" class="btn" type="button">FULLSCREEN (F)</button>
         <label class="switch"><input id="toggle-crt" type="checkbox" /> CRT FILTER (V)</label>
         <label class="switch"><input id="toggle-debug" type="checkbox" /> 3D DEBUG MODE (`)</label>
       </div>
@@ -96,9 +116,10 @@
       </div>
 
       <div id="stageclear" class="overlay hidden">
-        <h2 class="stage-clear">STAGE CLEAR</h2>
+        <h2 id="stageclear-title" class="stage-clear">STAGE CLEAR</h2>
         <p>SCORE <span id="stageclear-score">000000</span></p>
-        <button id="btn-restart-clear" class="btn">PLAY AGAIN (ENTER)</button>
+        <p id="stageclear-best" class="best"></p>
+        <button id="btn-restart-clear" class="btn">NEXT STAGE (ENTER)</button>
       </div>
 
       <!-- CRT scanlines / vignette / curvature. Pointer-events: none. -->

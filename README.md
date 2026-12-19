@@ -1,6 +1,6 @@
-# Xeno Strike (Phase 1)
+# Xeno Strike
 
-A third-person run-and-gun shooter inspired by *Contra*, built with Three.js, TypeScript and Vite.
+A third-person run-and-gun shooter built with Three.js, TypeScript and Vite. Two stages: a jungle-to-base push guarded by troopers, turrets, snipers, drones and a gunship, then a sky bridge ending in a flying Sky Carrier boss. Plays full-window on desktop and on touch devices. Live: https://ashkjha1.github.io/xeno-strike/
 Everything (dependencies, dev server, build) lives inside this folder.
 
 ## Commands
@@ -31,11 +31,20 @@ Node.js 18+ must be installed on the machine. It is the only system-level tool. 
 | Space | Jump (variable height, somersault) |
 | Shift / Right-click | Dodge roll (brief invulnerability) |
 | C / Ctrl | Crouch (hold) |
-| V | Toggle CRT filter |
+| F | Fullscreen |
+| V | Toggle CRT filter (off by default) |
 | P / Esc | Pause and free the mouse |
 | ` (Backquote) | 3D debug mode |
 | G, 1, 2 (debug mode only) | God mode, Rifle, Spread |
 | R / Enter (game over) | Restart |
+
+## Features
+
+- Fills the whole browser window; F or the corner button toggles browser fullscreen.
+- Modern rendering: soft shadows, bloom, procedural sky and clouds. Pause menu has a High/Low graphics switch (Low is the default on phones), volume and mouse sensitivity (saved in localStorage).
+- Easy / Normal / Hard on the title screen; best score is saved per difficulty.
+- Combo multiplier, hit markers, hit-stop on kills, shield and extra-life capsules (shoot them), coyote time and jump buffering, damage-direction arc, stage progress strip.
+- Enemies: runner, turret, sniper, drone (dives), gunship (aimed bursts); bosses: Defense Core (stage 1) and Sky Carrier (stage 2).
 
 ## Project layout
 

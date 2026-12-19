@@ -38,8 +38,8 @@ export class RunnerEnemy extends Enemy3D {
     const head = uniqueBoxMesh(0.26, 0.26, 0.26, 'playerSkin', 0, 1.45, 0);
     const helmet = uniqueBoxMesh(0.32, 0.14, 0.32, 'runnerHelmet', 0, 1.6, 0);
     this.flashMaterials.push(
-      body.material as THREE.MeshPhongMaterial,
-      head.material as THREE.MeshPhongMaterial,
+      body.material as THREE.MeshStandardMaterial,
+      head.material as THREE.MeshStandardMaterial,
     );
     this.group.add(body, pants, head, helmet);
 
@@ -69,6 +69,7 @@ export class RunnerEnemy extends Enemy3D {
     this.tickFlash(dt);
     this.jumpCooldown -= dt;
 
+    const speed = RUNNER.speed * world.diff.speed;
     const player = world.player;
     const p = player.body.position;
     const dx = p.x - this.body.position.x;
@@ -87,12 +88,12 @@ export class RunnerEnemy extends Enemy3D {
       }
       if (this.sidestepTimer > 0) {
         this.sidestepTimer -= dt;
-        const s = RUNNER.speed * this.sidestepSign;
-        this.body.velocity.x = -nz * s + nx * RUNNER.speed * 0.3;
-        this.body.velocity.z = nx * s + nz * RUNNER.speed * 0.3;
+        const s = speed * this.sidestepSign;
+        this.body.velocity.x = -nz * s + nx * speed * 0.3;
+        this.body.velocity.z = nx * s + nz * speed * 0.3;
       } else {
-        this.body.velocity.x = nx * RUNNER.speed;
-        this.body.velocity.z = nz * RUNNER.speed;
+        this.body.velocity.x = nx * speed;
+        this.body.velocity.z = nz * speed;
       }
       this.group.rotation.y = Math.atan2(-dx, -dz);
     } else {

@@ -15,10 +15,10 @@ export class BossCore extends Enemy3D {
   readonly label = 'boss';
   readonly score = BOSS.score;
 
-  private readonly coreMat: THREE.MeshPhongMaterial;
+  private readonly coreMat: THREE.MeshStandardMaterial;
   private readonly core: THREE.Mesh;
   private readonly shield: THREE.Mesh;
-  private readonly shieldMat: THREE.MeshPhongMaterial;
+  private readonly shieldMat: THREE.MeshStandardMaterial;
   private readonly ribs = new THREE.Group();
 
   private ringCooldown = 1.6;
@@ -39,6 +39,7 @@ export class BossCore extends Enemy3D {
   constructor(position: THREE.Vector3, guards: Enemy3D[]) {
     super();
     this.hp = BOSS.coreHp;
+    this.isBoss = true;
     this.guards = guards;
     this.group.position.copy(position);
 
@@ -115,7 +116,7 @@ export class BossCore extends Enemy3D {
     this.ringCooldown -= dt;
     if (this.ringCooldown <= 0) {
       this.fireRing(world);
-      this.ringCooldown = BOSS.ringCooldown;
+      this.ringCooldown = BOSS.ringCooldown * world.diff.cooldown;
     }
 
     // Phase 2: aimed bursts.
@@ -125,7 +126,7 @@ export class BossCore extends Enemy3D {
         if (this.aimedCooldown <= 0) {
           this.aimedLeft = BOSS.aimedBurst;
           this.aimedTimer = 0;
-          this.aimedCooldown = BOSS.aimedCooldown;
+          this.aimedCooldown = BOSS.aimedCooldown * world.diff.cooldown;
         }
       } else {
         this.aimedTimer -= dt;

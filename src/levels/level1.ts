@@ -16,6 +16,9 @@ const jungleStart = 10;
 export const level1: LevelDef = {
   id: 'level1',
   name: 'Level 1 — Jungle to Base',
+  intro: { title: 'STAGE 1', sub: 'JUNGLE TO BASE' },
+  endZ: -132,
+  bossLabel: 'DEFENSE CORE',
   spawn: [0, 0, jungleStart - 3],
   killPlaneY: -8,
 
@@ -125,6 +128,8 @@ export const level1: LevelDef = {
       spawns: [
         { type: 'runner', at: [-12, 0, -80] },
         { type: 'runner', at: [12, 0, -82] },
+        { type: 'drone', at: [-6, 7, -86] },
+        { type: 'drone', at: [6, 7, -90] },
       ],
     },
     // Checkpoint at the base entrance
@@ -137,6 +142,7 @@ export const level1: LevelDef = {
       spawns: [
         { type: 'runner', at: [-9, 0, -112] },
         { type: 'runner', at: [9, 0, -112] },
+        { type: 'gunship', at: [0, 8, -124] },
       ],
     },
     // Checkpoint just before the boss wall

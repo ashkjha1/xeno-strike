@@ -69,7 +69,7 @@ export class TurretEnemy extends Enemy3D {
     this.plateL.add(armorL);
     this.plateR.add(armorR);
     this.pitchPivot.add(this.plateL, this.plateR);
-    this.flashMaterials.push(armorL.material as THREE.MeshPhongMaterial, armorR.material as THREE.MeshPhongMaterial);
+    this.flashMaterials.push(armorL.material as THREE.MeshStandardMaterial, armorR.material as THREE.MeshStandardMaterial);
 
     // Barrel along +Z
     this.pitchPivot.add(boxMesh(0.22, 0.22, 0.9, 'turretBody', 0, 0, 0.45));
@@ -153,7 +153,7 @@ export class TurretEnemy extends Enemy3D {
       if (this.burstLeft === 0 && this.cooldown <= 0) {
         this.burstLeft = TURRET.burstCount;
         this.burstTimer = 0;
-        this.cooldown = TURRET.cooldown;
+        this.cooldown = TURRET.cooldown * world.diff.cooldown;
       }
       if (this.burstLeft > 0) {
         this.burstTimer -= dt;
@@ -209,7 +209,7 @@ export class TurretEnemy extends Enemy3D {
     this.plateR.rotation.z = t * 1.3;
     const s = Math.max(0.001, t);
     this.core.scale.set(s, s, s);
-    const mat = this.core.material as THREE.MeshPhongMaterial;
+    const mat = this.core.material as THREE.MeshStandardMaterial;
     mat.emissiveIntensity = 0.1 + t * 1.2;
   }
 }

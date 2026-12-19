@@ -21,7 +21,7 @@ export class SniperEnemy extends Enemy3D {
   private readonly aimPivot = new THREE.Group();
   private readonly muzzle = new THREE.Object3D();
   private readonly sight: THREE.Mesh;
-  private readonly sightMat: THREE.MeshPhongMaterial;
+  private readonly sightMat: THREE.MeshStandardMaterial;
 
   private yaw: number;
   private pitch = 0;
@@ -43,7 +43,7 @@ export class SniperEnemy extends Enemy3D {
 
     // Legs and torso (sniper cloth, with flashable materials)
     const torso = uniqueBoxMesh(0.46, 0.62, 0.3, 'sniperCloth', 0, 1.1, 0);
-    this.flashMaterials.push(torso.material as THREE.MeshPhongMaterial);
+    this.flashMaterials.push(torso.material as THREE.MeshStandardMaterial);
     this.group.add(torso);
     this.group.add(boxMesh(0.36, 0.9, 0.26, 'playerPants', 0, 0.45, 0));
 
@@ -54,7 +54,7 @@ export class SniperEnemy extends Enemy3D {
 
     const head = uniqueBoxMesh(0.26, 0.26, 0.26, 'playerSkin', 0, 0.25, 0);
     const helmet = boxMesh(0.3, 0.12, 0.3, 'sniperCloth', 0, 0.42, 0);
-    this.flashMaterials.push(head.material as THREE.MeshPhongMaterial);
+    this.flashMaterials.push(head.material as THREE.MeshStandardMaterial);
     this.yawPivot.add(head, helmet);
 
     this.aimPivot.position.set(0, 0.02, 0);
@@ -127,7 +127,7 @@ export class SniperEnemy extends Enemy3D {
     if (this.telegraph >= SNIPER.telegraphTime && this.cooldown <= 0) {
       this.fire(world);
       this.telegraph = 0;
-      this.cooldown = SNIPER.cooldown;
+      this.cooldown = SNIPER.cooldown * world.diff.cooldown;
     }
   }
 

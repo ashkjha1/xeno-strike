@@ -154,7 +154,7 @@ function buildProp(p: PropDef): { object: THREE.Object3D; animate?: Animator } {
     case 'beacon': {
       const m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), material('beacon'));
       m.position.copy(v3(p.at));
-      const mat = m.material as THREE.MeshPhongMaterial;
+      const mat = m.material as THREE.MeshStandardMaterial;
       const own = mat.clone();
       m.material = own;
       return {

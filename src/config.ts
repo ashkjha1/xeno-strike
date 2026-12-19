@@ -52,6 +52,10 @@ export const PLAYER = {
   rollSpeed: 14,
   rollDuration: 0.32,
   rollCooldown: 0.45,
+  /** Grace time to still jump after leaving a ledge (s). */
+  coyoteTime: 0.1,
+  /** A jump pressed this long before landing still fires (s). */
+  jumpBuffer: 0.12,
   /** Invulnerability frames at the start of a roll (seconds). */
   rollIFrames: 0.32,
   /** Mouse look sensitivity (radians per pixel). */
@@ -69,7 +73,7 @@ export const PLAYER = {
 export const CAMERA = {
   fovDeg: 60,
   near: 0.1,
-  far: 260,
+  far: 700,
   /** Distance behind the pivot (m). */
   distance: 4.6,
   /** Never pull the camera closer than this when a wall is hit. */
@@ -317,6 +321,88 @@ export const BOSS = {
   score: 2000,
 } as const;
 
+/** Bomber drone: hovers over the player, telegraphs, then dives. */
+export const DRONE = {
+  hp: 1,
+  halfSize: 0.55,
+  speed: 9,
+  hoverHeight: 6.5,
+  orbitRadius: 5,
+  aggroRange: 70,
+  hoverMin: 1.8,
+  hoverMax: 3.2,
+  telegraphTime: 0.6,
+  diveSpeed: 21,
+  diveMaxTime: 1.6,
+  recoverSpeed: 9,
+  score: 150,
+} as const;
+
+/** Gunship: tough flyer that holds station ahead of the player and fires aimed bursts. */
+export const GUNSHIP = {
+  hp: 8,
+  halfExtents: [1.5, 0.7, 1.9] as [number, number, number],
+  speed: 7,
+  altitude: 5.5,
+  stationAhead: 20,
+  swayAmplitude: 8,
+  aggroRange: 80,
+  burstCooldown: 3.0,
+  burstCount: 3,
+  burstInterval: 0.22,
+  telegraphTime: 0.5,
+  shotSpeed: 24,
+  score: 500,
+} as const;
+
+/** Sky carrier boss: two hardpoints guard a reactor; launches drones. */
+export const SKY_BOSS = {
+  coreHp: 22,
+  coreHalf: 1.2,
+  /** Hardpoint turrets, relative to the reactor. */
+  guardOffsets: [
+    [-8, -1.5, 3],
+    [8, -1.5, 3],
+  ],
+  phase2Fraction: 0.5,
+  fanShots: 9,
+  fanCooldown: 3.0,
+  aimedBurst: 4,
+  aimedInterval: 0.16,
+  aimedCooldown: 2.2,
+  shotSpeed: 24,
+  shotLife: 6,
+  droneCooldown: 6.5,
+  maxDrones: 3,
+  attackRange: 75,
+  clearDelay: 1.8,
+  score: 4000,
+} as const;
+
+/** Difficulty presets (selected on the title screen). */
+export const DIFFICULTY = {
+  easy: { label: 'EASY', lives: 5, cooldown: 1.35, shotSpeed: 0.85, speed: 0.88 },
+  normal: { label: 'NORMAL', lives: 3, cooldown: 1, shotSpeed: 1, speed: 1 },
+  hard: { label: 'HARD', lives: 2, cooldown: 0.75, shotSpeed: 1.15, speed: 1.12 },
+} as const;
+export type DifficultyDef = { label: string; lives: number; cooldown: number; shotSpeed: number; speed: number };
+
+/** Game-feel tuning. */
+export const FEEL = {
+  /** Sim slows to this fraction for hitStop seconds after a kill. */
+  hitStopScale: 0.12,
+  hitStopKill: 0.05,
+  hitStopBoss: 0.14,
+  comboWindow: 3,
+  comboMax: 4,
+  comboStep: 3,
+  /** Chance that a killed runner drops a shield capsule. */
+  runnerDropChance: 0.1,
+  shieldInvuln: 1.2,
+  /** Score thresholds that award an extra life. */
+  extraLifeEvery: 15000,
+} as const;
+
 /** Enemy bullets: neon orange-red energy spheres with a pulsing core. */
 export const ENEMY_SHOT = {
   speed: 22,
@@ -363,6 +449,7 @@ export const CONTROLS = {
   crouch: ['KeyC', 'ControlLeft', 'ControlRight', TOUCH.crouch],
   pause: ['KeyP', 'Escape', TOUCH.pause],
   crt: ['KeyV'],
+  fullscreen: ['KeyF'],
   debug: ['Backquote'],
   godMode: ['KeyG'],
   weapon1: ['Digit1'],

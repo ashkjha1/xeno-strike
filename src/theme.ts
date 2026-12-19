@@ -10,11 +10,10 @@ import * as THREE from 'three';
 /* Rendering                                                           */
 /* ------------------------------------------------------------------ */
 export const RENDER = {
-  /** Internal render buffer. The canvas is CSS-scaled up with pixelated filtering. */
-  internalWidth: 640,
-  internalHeight: 360,
-  antialias: false,
-  flatShading: true,
+  antialias: true,
+  flatShading: false,
+  /** Textures are painted at pixelTextureSize then smoothed up to this size. */
+  textureOutputSize: 256,
   /** Resolution of each procedural texture (pixels per side). */
   pixelTextureSize: 64,
   /** Pool size of point lights (muzzle flashes / explosions). Fixed to avoid shader recompiles. */
@@ -25,7 +24,7 @@ export const RENDER = {
 /* Retro CRT overlay (toggle with V or in the Pause Menu)              */
 /* ------------------------------------------------------------------ */
 export const CRT = {
-  enabled: true,
+  enabled: false,
   /** 0..1 darkness of each scanline. */
   scanlineOpacity: 0.22,
   /** 0..1 darkening of the screen edges. */
@@ -41,17 +40,23 @@ export const CRT = {
 /* ------------------------------------------------------------------ */
 export interface ZoneTheme {
   background: number;
+  skyTop: number;
+  skyHorizon: number;
+  hemiGround: number;
   fogColor: number;
   fogDensity: number;
   ambient: { color: number; intensity: number };
   sun: { color: number; intensity: number; position: [number, number, number] };
 }
 
-export type ZoneThemeId = 'jungle' | 'base';
+export type ZoneThemeId = 'jungle' | 'base' | 'sky';
 
 export const ZONE_THEMES: Record<ZoneThemeId, ZoneTheme> = {
   jungle: {
     background: 0x7fb59c,
+    skyTop: 0x3f86d6,
+    skyHorizon: 0xcfe9d8,
+    hemiGround: 0x3a5a2c,
     fogColor: 0x9dcbae,
     fogDensity: 0.012,
     ambient: { color: 0xbfd9c0, intensity: 0.85 },
@@ -59,10 +64,23 @@ export const ZONE_THEMES: Record<ZoneThemeId, ZoneTheme> = {
   },
   base: {
     background: 0x3b4350,
+    skyTop: 0x1d2433,
+    skyHorizon: 0x7a6a66,
+    hemiGround: 0x2a2f38,
     fogColor: 0x4b5361,
     fogDensity: 0.018,
     ambient: { color: 0x9aa6b8, intensity: 0.8 },
     sun: { color: 0xffb07a, intensity: 1.25, position: [30, 40, -20] },
+  },
+  sky: {
+    background: 0xf3b27a,
+    skyTop: 0x2b3a8c,
+    skyHorizon: 0xffb877,
+    hemiGround: 0x6a5a7a,
+    fogColor: 0xe7a77f,
+    fogDensity: 0.006,
+    ambient: { color: 0xffd9b8, intensity: 0.7 },
+    sun: { color: 0xffc27a, intensity: 1.9, position: [-40, 30, -60] },
   },
 };
 
@@ -149,6 +167,8 @@ interface MaterialRecipe {
   /** Additive blend, for glowing projectiles and FX. */
   additive?: boolean;
   doubleSided?: boolean;
+  rough?: number;
+  metal?: number;
 }
 
 /**
@@ -158,7 +178,7 @@ interface MaterialRecipe {
 export const MATERIALS = {
   jungleGround: { texture: 'jungleGrass', repeat: [8, 8] },
   mossStone: { texture: 'mossStone', repeat: [2, 2] },
-  steelPlate: { texture: 'steelPlate', repeat: [2, 2] },
+  steelPlate: { texture: 'steelPlate', repeat: [2, 2], metal: 0.35, rough: 0.55 },
   rustSteel: { texture: 'rustSteel', repeat: [2, 2] },
   hazardStripe: { texture: 'hazardStripe', repeat: [2, 1] },
   camo: { texture: 'camo', repeat: [1, 1] },
@@ -170,7 +190,7 @@ export const MATERIALS = {
   concrete: { texture: 'concrete', repeat: [10, 10] },
   ventGlow: { texture: 'ventGlow', repeat: [1, 1], emissive: 0x33ff66, emissiveIntensity: 0.55 },
   alienFlesh: { texture: 'alienFlesh', repeat: [1, 1], emissive: 0x2a0d3a, emissiveIntensity: 0.35 },
-  water: { color: PALETTE.water, opacity: 0.8, transparent: true, texture: 'water', repeat: [6, 6] },
+  water: { color: PALETTE.water, opacity: 0.8, transparent: true, texture: 'water', repeat: [6, 6], rough: 0.2, metal: 0.1 },
   // Plain colored surfaces
   playerVest: { color: PALETTE.playerVest },
   playerVestOlive: { color: PALETTE.playerVestOlive },
@@ -178,7 +198,7 @@ export const MATERIALS = {
   playerHeadband: { color: PALETTE.playerHeadband },
   playerPants: { color: PALETTE.playerPants },
   playerBoots: { color: PALETTE.playerBoots },
-  gunmetal: { color: PALETTE.gunmetal },
+  gunmetal: { color: PALETTE.gunmetal, metal: 0.5, rough: 0.4 },
   gunStock: { color: PALETTE.gunStock },
   spreadCannon: { color: PALETTE.spreadCannon, emissive: PALETTE.spreadTip, emissiveIntensity: 0.5 },
   runnerUniform: { color: PALETTE.runnerUniform },
@@ -205,6 +225,13 @@ export const MATERIALS = {
   bossShield: { color: PALETTE.bossShield, emissive: PALETTE.bossShield, emissiveIntensity: 0.8, opacity: 0.35, additive: true, transparent: true, doubleSided: true },
   bossCore: { color: PALETTE.bossCore, emissive: PALETTE.bossCore, emissiveIntensity: 0.6 },
   sniperSight: { color: PALETTE.sniperSight, emissive: PALETTE.sniperSight, emissiveIntensity: 1, opacity: 0.85, additive: true, transparent: true },
+  bridgeDeck: { texture: 'concrete', repeat: [4, 12], color: 0xc4cde0, rough: 0.7 },
+  droneBody: { color: 0x6b7480, metal: 0.6, rough: 0.35 },
+  droneEye: { color: 0xff2a2a, emissive: 0xff2a2a, emissiveIntensity: 1.6 },
+  gunshipHull: { color: 0x3f4d63, metal: 0.5, rough: 0.45 },
+  gunshipAccent: { color: 0xff7a1f, emissive: 0xff7a1f, emissiveIntensity: 1.2 },
+  carrierHull: { color: 0x2d3340, metal: 0.55, rough: 0.5 },
+  carrierGlow: { color: 0x3ff3ff, emissive: 0x3ff3ff, emissiveIntensity: 1.4 },
 } satisfies Record<string, MaterialRecipe>;
 
 export type MaterialKey = keyof typeof MATERIALS;
@@ -364,10 +391,21 @@ export function pixelTexture(kind: PixelTextureKind, repeat: [number, number] = 
   for (const ch of kind) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
   PAINTERS[kind](ctx, size, mulberry32(seed >>> 0));
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  // Smooth the painted pixels up to a larger canvas so close-ups stay soft, not blocky.
+  const out = document.createElement('canvas');
+  out.width = RENDER.textureOutputSize;
+  out.height = RENDER.textureOutputSize;
+  const octx = out.getContext('2d');
+  if (!octx) throw new Error('2D canvas unavailable for procedural textures');
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.drawImage(canvas, 0, 0, out.width, out.height);
+
+  const tex = new THREE.CanvasTexture(out);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = 8;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat[0], repeat[1]);
@@ -376,15 +414,15 @@ export function pixelTexture(kind: PixelTextureKind, repeat: [number, number] = 
   return tex;
 }
 
-const sharedMaterials = new Map<MaterialKey, THREE.MeshPhongMaterial>();
+const sharedMaterials = new Map<MaterialKey, THREE.MeshStandardMaterial>();
 
 /** Builds a fresh material from a recipe. Use for things that need per-instance changes (hit flash). */
-export function createMaterial(key: MaterialKey): THREE.MeshPhongMaterial {
+export function createMaterial(key: MaterialKey): THREE.MeshStandardMaterial {
   const recipe: MaterialRecipe = MATERIALS[key];
-  const mat = new THREE.MeshPhongMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color: recipe.color ?? 0xffffff,
-    specular: 0x000000,
-    shininess: 0,
+    roughness: recipe.rough ?? 0.82,
+    metalness: recipe.metal ?? 0.05,
     flatShading: RENDER.flatShading,
     transparent: recipe.transparent ?? false,
     opacity: recipe.opacity ?? 1,
@@ -403,7 +441,7 @@ export function createMaterial(key: MaterialKey): THREE.MeshPhongMaterial {
 }
 
 /** Shared (cached) material. Do NOT mutate it; use createMaterial for per-instance changes. */
-export function material(key: MaterialKey): THREE.MeshPhongMaterial {
+export function material(key: MaterialKey): THREE.MeshStandardMaterial {
   let mat = sharedMaterials.get(key);
   if (!mat) {
     mat = createMaterial(key);

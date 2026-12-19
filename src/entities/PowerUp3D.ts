@@ -8,12 +8,15 @@ import { boxMesh } from '../engine/meshUtil';
 import { material, PALETTE } from '../theme';
 import { Entity3D } from './Entity3D';
 
-export type PowerUpKind = Exclude<WeaponId, 'rifle'>;
+export type WeaponPowerKind = Exclude<WeaponId, 'rifle'>;
+export type PowerUpKind = WeaponPowerKind | 'shield' | 'life';
 
 const KIND_LOOK: Record<PowerUpKind, { letter: string; color: number; css: string }> = {
   machine: { letter: 'M', color: PALETTE.machineCapsule, css: '#ffd23f' },
   spread: { letter: 'S', color: PALETTE.spreadCapsule, css: '#ff7a1f' },
   laser: { letter: 'L', color: PALETTE.laserCapsule, css: '#ff3cf0' },
+  shield: { letter: 'B', color: 0x3ff3ff, css: '#3ff3ff' },
+  life: { letter: '1UP', color: 0x6dff6d, css: '#6dff6d' },
 };
 
 /** Canvas-drawn emblem so the letter reads crisply in pixel-style. */
@@ -29,14 +32,12 @@ function emblemTexture(letter: string, css: string): THREE.CanvasTexture {
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, 56, 56);
   ctx.fillStyle = css;
-  ctx.font = 'bold 44px "Courier New", monospace';
+  ctx.font = `bold ${letter.length > 1 ? 26 : 44}px "Courier New", monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`[${letter}]`, 32, 34);
   const tex = new THREE.CanvasTexture(canvas);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  tex.generateMipmaps = false;
+  tex.anisotropy = 4;
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }

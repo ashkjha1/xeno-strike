@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { CAMERA, PLAYER } from '../config';
+import { Settings } from './Settings';
 import { Collider, raycastSolids } from './Collision';
 
 const DEG = Math.PI / 180;
@@ -29,9 +30,10 @@ export class CameraRig {
 
   /** Mouse look. dx/dy are raw pixel deltas. */
   look(dx: number, dy: number): void {
-    this.yaw -= dx * PLAYER.mouseSensitivity;
+    const sens = PLAYER.mouseSensitivity * Settings.sensitivity;
+    this.yaw -= dx * sens;
     const invert = PLAYER.invertY ? -1 : 1;
-    this.pitch += invert * -dy * PLAYER.mouseSensitivity;
+    this.pitch += invert * -dy * sens;
     this.pitch = THREE.MathUtils.clamp(this.pitch, PLAYER.minPitchDeg * DEG, PLAYER.maxPitchDeg * DEG);
   }
 
