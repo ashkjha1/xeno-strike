@@ -95,6 +95,7 @@ src/
   entities/          Entity3D base, Player3D + PlayerModel, Enemy3D base, RunnerEnemy, TurretEnemy,
                      ProjectileSystem, ParticleSystem3D, WeaponModels, PowerUp3D, GameWorld (interface)
   levels/            types.ts (level schema), LevelBuilder.ts (data -> meshes/colliders), level1.ts, level2.ts
+  tools/launch.json  dev-server preview config (Claude Code expects it at .claude/launch.json; symlink it there)
   audio/Sfx.ts       procedural Web Audio sound effects (no audio files)
   ui/                Hud.ts (DOM HUD + menus + hit indicator), EnemyBars.ts, TouchControls.ts, CrtOverlay.ts
 ```
